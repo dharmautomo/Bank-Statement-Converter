@@ -4,8 +4,6 @@ import { useLocation } from 'wouter';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import FileUpload from '@/components/FileUpload';
 import FilesList from '@/components/FilesList';
-import FeaturesSection from '@/components/FeaturesSection';
-import PlansSection from '@/components/PlansSection';
 import { type UploadingFile } from '@shared/schema';
 import { nanoid } from 'nanoid';
 
@@ -149,15 +147,7 @@ export default function Home() {
             </div>
           )}
           
-          {/* Features Section */}
-          <div className="mt-16 pt-8 border-t-2 border-black">
-            <FeaturesSection />
-          </div>
-          
-          {/* Plans Section */}
-          <div className="mt-16">
-            <PlansSection />
-          </div>
+
         </div>
       </div>
     </div>
