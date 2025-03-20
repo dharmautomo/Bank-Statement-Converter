@@ -98,18 +98,18 @@ export default function Home() {
   };
 
   return (
-    <div className="bg-gray-50">
-      <div className="app-container">
+    <div className="bauhaus-geometric-bg">
+      <div className="bauhaus-container py-8">
         {/* Page Tabs Nav */}
-        <div className="mb-8 border-b border-neutral-200">
+        <div className="mb-8 border-b-2 border-black">
           <nav className="flex -mb-px">
-            <a href="#" className="py-3 px-5 border-b-2 border-primary text-primary font-medium text-sm" aria-current="page">
+            <a href="#" className="py-3 px-5 border-b-4 border-primary text-black font-bold text-sm uppercase tracking-wider" aria-current="page">
               Convert
             </a>
-            <a href="#" className="py-3 px-5 text-neutral-600 hover:text-neutral-900 font-medium text-sm">
+            <a href="#" className="py-3 px-5 text-black hover:text-primary font-medium text-sm uppercase tracking-wider">
               Documents
             </a>
-            <a href="#" className="py-3 px-5 text-neutral-600 hover:text-neutral-900 font-medium text-sm">
+            <a href="#" className="py-3 px-5 text-black hover:text-primary font-medium text-sm uppercase tracking-wider">
               Results
             </a>
           </nav>
@@ -117,45 +117,22 @@ export default function Home() {
         
         {/* Main Content */}
         <div className="mb-16">
-          <div className="grid md:grid-cols-3 gap-8 mb-12">
-            <div className="md:col-span-1">
-              <div className="card p-6">
-                <h2 className="text-2xl font-semibold text-neutral-800 mb-4">
-                  Convert Bank Statements
-                </h2>
-                <p className="text-neutral-600 mb-6">
-                  Upload your BCA bank statement PDFs to extract transaction data with normalized columns for easy analysis.
-                </p>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-green-100 p-2 rounded-full text-green-600">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6L9 17l-5-5"/>
-                      </svg>
-                    </div>
-                    <p className="text-sm text-neutral-700">Upload PDF bank statements</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="bg-green-100 p-2 rounded-full text-green-600">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6L9 17l-5-5"/>
-                      </svg>
-                    </div>
-                    <p className="text-sm text-neutral-700">Extract transaction data</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="bg-green-100 p-2 rounded-full text-green-600">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6L9 17l-5-5"/>
-                      </svg>
-                    </div>
-                    <p className="text-sm text-neutral-700">Download as normalized CSV</p>
-                  </div>
-                </div>
+          <div className="flex flex-col md:flex-row items-center md:items-start mb-12 gap-8">
+            <div className="bg-primary text-white p-6 md:p-8 w-full md:w-1/3 flex flex-col justify-center">
+              <h2 className="text-3xl font-bold uppercase tracking-wider mb-6">
+                Convert Bank Statements to CSV
+              </h2>
+              <p className="text-white/90 mb-4 font-medium">
+                Upload your BCA bank statement PDFs to extract transaction data with normalized columns.
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="h-12 bg-white/20"></div>
+                <div className="h-12 bg-black/20"></div>
+                <div className="h-12 bg-white/20"></div>
               </div>
             </div>
             
-            <div className="md:col-span-2">
+            <div className="w-full md:w-2/3">
               {/* File Upload Component */}
               <FileUpload onFilesAdded={handleFilesAdded} />
             </div>
@@ -173,12 +150,12 @@ export default function Home() {
           )}
           
           {/* Features Section */}
-          <div className="mt-16 pt-8 border-t border-neutral-200">
+          <div className="mt-16 pt-8 border-t-2 border-black">
             <FeaturesSection />
           </div>
           
           {/* Plans Section */}
-          <div className="mt-16 pt-8 border-t border-neutral-200">
+          <div className="mt-16">
             <PlansSection />
           </div>
         </div>

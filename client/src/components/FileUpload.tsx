@@ -48,43 +48,35 @@ export default function FileUpload({ onFilesAdded }: FileUploadProps) {
   return (
     <div 
       {...getRootProps()} 
-      className={`card p-8 text-center cursor-pointer ${isDragActive ? 'border-primary/50 bg-primary/5 ring-2 ring-primary/20' : 'hover:border-primary/30 hover:bg-gray-50'} transition-all`}
+      className={`bg-white border-2 ${isDragActive ? 'border-primary bg-primary/5' : 'border-black'} p-8 text-center cursor-pointer hover:bg-neutral-50 transition`}
     >
       <input {...getInputProps()} />
       
       <div className="flex flex-col items-center">
-        <div className="bg-gray-100 p-4 rounded-full text-primary mb-6">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <div className="bg-primary p-4 text-white mb-6">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17"></path>
           </svg>
         </div>
         
-        <h3 className="font-semibold text-xl text-neutral-800 mb-2">Drop PDF Files Here</h3>
-        <p className="text-neutral-600 mb-6 max-w-md">Supports BCA bank statement PDF files (10MB max)</p>
+        <h3 className="font-bold text-xl uppercase tracking-wider mb-2">Drop PDF Files Here</h3>
+        <p className="text-neutral-700 mb-6 max-w-md">Supports BCA bank statement PDF files</p>
         
-        <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm">
+        <div className="grid grid-cols-2 gap-4 w-full max-w-xs">
           <button 
             type="button"
-            className="primary-button flex-1 justify-center"
+            className="bauhaus-primary-button py-3 px-6"
             onClick={(e) => {
               e.stopPropagation();
               const input = document.querySelector('input[type="file"]');
               if (input) (input as HTMLInputElement).click();
             }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-            Select Files
+            SELECT FILES
           </button>
           
-          <div className="secondary-button flex-1 justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="9" y1="15" x2="15" y2="15"/>
-            </svg>
-            PDF Only
+          <div className="border-2 border-black py-3 px-6 font-bold uppercase tracking-wider text-center flex items-center justify-center">
+            PDF ONLY
           </div>
         </div>
       </div>
