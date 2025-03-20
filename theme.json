@@ -1,6 +1,6 @@
 {
-  "variant": "vibrant",
-  "primary": "hsl(0, 80%, 50%)",
+  "variant": "professional",
+  "primary": "hsl(0, 0%, 0%)",
   "appearance": "light",
   "radius": 0
 }

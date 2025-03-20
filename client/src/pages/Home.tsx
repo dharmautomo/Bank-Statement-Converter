@@ -118,7 +118,7 @@ export default function Home() {
         {/* Main Content */}
         <div className="mb-16">
           <div className="flex flex-col md:flex-row items-center md:items-start mb-12 gap-8">
-            <div className="bg-primary text-white p-6 md:p-8 w-full md:w-1/3 flex flex-col justify-center">
+            <div className="bg-black text-white p-6 md:p-8 w-full md:w-1/3 flex flex-col justify-center">
               <h2 className="text-3xl font-bold uppercase tracking-wider mb-6">
                 Convert Bank Statements to CSV
               </h2>
@@ -127,7 +127,7 @@ export default function Home() {
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <div className="h-12 bg-white/20"></div>
-                <div className="h-12 bg-black/20"></div>
+                <div className="h-12 bg-white/10"></div>
                 <div className="h-12 bg-white/20"></div>
               </div>
             </div>

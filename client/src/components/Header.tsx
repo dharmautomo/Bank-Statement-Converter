@@ -2,7 +2,7 @@ import { Link } from "wouter";
 
 export default function Header() {
   return (
-    <header className="bg-white border-b-4 border-primary">
+    <header className="bg-white border-b-4 border-black">
       <div className="bauhaus-container">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center">

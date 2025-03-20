@@ -71,9 +71,9 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
     if (file.status === 'uploading') {
       return (
         <div className="flex items-center">
-          <div className="w-24 bg-black h-2 mr-2">
+          <div className="w-24 bg-neutral-200 h-2 mr-2">
             <div 
-              className="bg-primary h-2" 
+              className="bg-black h-2" 
               style={{ width: `${file.progress}%` }}
             ></div>
           </div>
@@ -91,7 +91,7 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
     }
 
     return (
-      <span className="text-xs font-bold uppercase px-3 py-1 bg-primary text-white">
+      <span className="text-xs font-bold uppercase px-3 py-1 bg-black text-white">
         Ready
       </span>
     );
@@ -116,7 +116,7 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
                 className="w-5 h-5 text-primary border-2 border-black focus:ring-primary"
                 disabled={file.status === 'uploading'} 
               />
-              <div className="text-primary mx-3">
+              <div className="text-black mx-3">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
