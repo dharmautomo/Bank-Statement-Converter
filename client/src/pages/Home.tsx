@@ -101,13 +101,13 @@ export default function Home() {
         {/* Page Tabs Nav */}
         <div className="mb-8 border-b-2 border-black">
           <nav className="flex -mb-px">
-            <a href="#" className="py-3 px-5 border-b-4 border-primary text-black font-bold text-sm uppercase tracking-wider" aria-current="page">
+            <a href="#" className="py-3 px-5 bg-black text-white font-bold text-xs uppercase tracking-wider" aria-current="page">
               Convert
             </a>
-            <a href="#" className="py-3 px-5 text-black hover:text-primary font-medium text-sm uppercase tracking-wider">
+            <a href="#" className="py-3 px-5 text-black hover:bg-black hover:text-white font-medium text-xs uppercase tracking-wider">
               Documents
             </a>
-            <a href="#" className="py-3 px-5 text-black hover:text-primary font-medium text-sm uppercase tracking-wider">
+            <a href="#" className="py-3 px-5 text-black hover:bg-black hover:text-white font-medium text-xs uppercase tracking-wider">
               Results
             </a>
           </nav>
