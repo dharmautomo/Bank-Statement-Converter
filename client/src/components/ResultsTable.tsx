@@ -12,10 +12,14 @@ export default function ResultsTable({ data, onDownloadCsv }: ResultsTableProps)
   
   if (!data || !data.transactions || data.transactions.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-        <span className="material-icons text-neutral-400 text-4xl mb-2">description</span>
-        <h3 className="text-lg font-medium text-neutral-700 mb-2">No transactions found</h3>
-        <p className="text-neutral-500">The file was processed, but no transactions were extracted.</p>
+      <div className="bg-white border-2 border-black p-8 text-center">
+        <div className="mx-auto mb-4 bg-black p-3 text-white w-12 h-12 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h3 className="text-lg font-bold uppercase tracking-wider mb-2">No transactions found</h3>
+        <p className="text-neutral-700">The file was processed, but no transactions were extracted.</p>
       </div>
     );
   }
@@ -32,41 +36,41 @@ export default function ResultsTable({ data, onDownloadCsv }: ResultsTableProps)
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden mb-8">
-      <div className="border-b border-neutral-200">
-        <div className="flex overflow-x-auto custom-scrollbar">
-          <button className="px-6 py-3 border-b-2 border-primary text-primary font-medium text-sm whitespace-nowrap">
+    <div className="bg-white border-2 border-black overflow-hidden mb-8">
+      <div className="border-b-2 border-black">
+        <div className="bg-black text-white px-6 py-3">
+          <h3 className="font-bold uppercase tracking-wider text-sm">
             {data.originalFileName}
-          </button>
+          </h3>
         </div>
       </div>
       
       <div className="overflow-x-auto custom-scrollbar">
-        <table className="min-w-full divide-y divide-neutral-200">
-          <thead className="bg-neutral-50">
+        <table className="min-w-full divide-y divide-black">
+          <thead className="bg-neutral-100 border-b-2 border-black">
             <tr>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 account_number
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 account_name
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 currency
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 transaction_date
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 transaction_type
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 description
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 amount
               </th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 balance
               </th>
             </tr>

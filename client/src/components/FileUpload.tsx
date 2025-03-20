@@ -48,7 +48,7 @@ export default function FileUpload({ onFilesAdded }: FileUploadProps) {
   return (
     <div 
       {...getRootProps()} 
-      className={`bg-white border-2 ${isDragActive ? 'border-primary bg-primary/5' : 'border-black'} p-8 text-center cursor-pointer hover:bg-neutral-50 transition`}
+      className={`bg-white border-2 ${isDragActive ? 'border-black bg-neutral-100' : 'border-black'} p-8 text-center cursor-pointer hover:bg-neutral-50 transition`}
     >
       <input {...getInputProps()} />
       

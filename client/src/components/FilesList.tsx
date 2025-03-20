@@ -113,7 +113,7 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
                 type="checkbox" 
                 checked={selectedFiles.has(file.id)} 
                 onChange={() => toggleFileSelection(file.id)}
-                className="w-5 h-5 text-primary border-2 border-black focus:ring-primary"
+                className="w-5 h-5 text-black border-2 border-black focus:ring-black"
                 disabled={file.status === 'uploading'} 
               />
               <div className="text-black mx-3">
@@ -130,7 +130,7 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
             </div>
             <div className="flex items-center space-x-3">
               <FileStatus file={file} />
-              <button className="text-black hover:text-primary p-1">
+              <button className="text-black hover:text-gray-600 p-1">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
                 </svg>
