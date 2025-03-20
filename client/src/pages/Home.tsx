@@ -97,7 +97,7 @@ export default function Home() {
 
   return (
     <div className="bauhaus-geometric-bg">
-      <div className="bauhaus-container py-2">
+      <div className="bauhaus-container py-8">
         {/* Page Tabs Nav */}
         <div className="mb-8 border-b-2 border-black">
           <nav className="flex -mb-px">
@@ -114,10 +114,10 @@ export default function Home() {
         </div>
         
         {/* Main Content */}
-        <div className="mb-0">
-          <div className="flex flex-col md:flex-row items-center md:items-start mb-4 gap-8">
+        <div className="mb-16">
+          <div className="flex flex-col md:flex-row items-center md:items-start mb-12 gap-8">
             <div className="bg-black text-white p-6 md:p-8 w-full md:w-1/3 flex flex-col justify-center">
-              <h2 className="text-3xl font-bold uppercase tracking-wider mb-4">
+              <h2 className="text-3xl font-bold uppercase tracking-wider mb-6">
                 Convert Bank Statements to CSV
               </h2>
               <p className="text-white/90 mb-4 font-medium">
@@ -138,7 +138,7 @@ export default function Home() {
           
           {/* Uploaded Files List */}
           {uploadingFiles.length > 0 && (
-            <div className="mt-2 mb-0">
+            <div className="mt-8 mb-12">
               <FilesList 
                 files={uploadingFiles} 
                 onRemoveAll={handleRemoveAll} 
@@ -146,6 +146,7 @@ export default function Home() {
               />
             </div>
           )}
+          
 
         </div>
       </div>
