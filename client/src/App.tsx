@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ChatSupport from "@/components/ChatSupport";
 import Home from "@/pages/Home";
 import Processing from "@/pages/Processing";
 import Results from "@/pages/Results";
@@ -30,7 +29,6 @@ function App() {
           <Router />
         </main>
         <Footer />
-        <ChatSupport />
       </div>
       <Toaster />
     </QueryClientProvider>
