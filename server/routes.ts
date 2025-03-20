@@ -19,14 +19,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 
-// Configure pdfjs worker
-const pdfjsWorker = path.resolve(os.tmpdir(), "pdf.worker.js");
-fs.writeFileSync(pdfjsWorker, `
-  self.onmessage = function(e) {
-    self.postMessage({ type: 'log', data: 'Worker started: ' + e.data });
-  };
-`);
-pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+// For Node environment in pdfjs-dist 3.x, no additional configuration is needed
 
 // Configure multer for file uploads
 const upload = multer({
