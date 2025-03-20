@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="bauhaus-container">
         <div className="flex justify-center items-center">
           <div className="text-black font-medium text-xs uppercase tracking-wider">
-            Copyright {new Date().getFullYear()} Bank Statement Converter
+            Copyright © {new Date().getFullYear()} Bank Statement Converter
           </div>
         </div>
       </div>
