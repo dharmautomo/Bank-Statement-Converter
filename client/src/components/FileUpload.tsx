@@ -48,25 +48,38 @@ export default function FileUpload({ onFilesAdded }: FileUploadProps) {
   return (
     <div 
       {...getRootProps()} 
-      className={`bg-white border-2 border-dashed ${isDragActive ? 'border-primary bg-primary/5' : 'border-neutral-300'} rounded-lg p-6 text-center cursor-pointer hover:bg-neutral-50 transition mb-6`}
+      className={`bg-white border-2 ${isDragActive ? 'border-primary bg-primary/5' : 'border-black'} p-8 text-center cursor-pointer hover:bg-neutral-50 transition`}
     >
       <input {...getInputProps()} />
       
-      <span className="material-icons text-primary text-4xl mb-2">upload_file</span>
-      <h3 className="font-medium text-lg mb-1">Drop files here or click to browse</h3>
-      <p className="text-neutral-500 text-sm mb-4">Supports PDF bank statements from BCA</p>
-      
-      <button 
-        type="button"
-        className="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-md font-medium text-sm transition focus:outline-none focus:ring-2 focus:ring-primary/50"
-        onClick={(e) => {
-          e.stopPropagation();
-          const input = document.querySelector('input[type="file"]');
-          if (input) (input as HTMLInputElement).click();
-        }}
-      >
-        Select Files
-      </button>
+      <div className="flex flex-col items-center">
+        <div className="bg-primary p-4 text-white mb-6">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17"></path>
+          </svg>
+        </div>
+        
+        <h3 className="font-bold text-xl uppercase tracking-wider mb-2">Drop PDF Files Here</h3>
+        <p className="text-neutral-700 mb-6 max-w-md">Supports BCA bank statement PDF files</p>
+        
+        <div className="grid grid-cols-2 gap-4 w-full max-w-xs">
+          <button 
+            type="button"
+            className="bauhaus-primary-button py-3 px-6"
+            onClick={(e) => {
+              e.stopPropagation();
+              const input = document.querySelector('input[type="file"]');
+              if (input) (input as HTMLInputElement).click();
+            }}
+          >
+            SELECT FILES
+          </button>
+          
+          <div className="border-2 border-black py-3 px-6 font-bold uppercase tracking-wider text-center flex items-center justify-center">
+            PDF ONLY
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
