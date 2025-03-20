@@ -31,26 +31,36 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
 
   if (!data || !data.transactions || data.transactions.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-        <p className="text-neutral-500">No data available for comparison view.</p>
+      <div className="bg-white border-2 border-black p-8 text-center">
+        <div className="mx-auto mb-4 bg-black p-3 text-white w-12 h-12 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10 21h7a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v11m0 5l4.879-4.879m0 0a3 3 0 104.243-4.242 3 3 0 00-4.243 4.242z" />
+          </svg>
+        </div>
+        <h3 className="text-lg font-bold uppercase tracking-wider mb-2">No Data Available</h3>
+        <p className="text-neutral-700">No transaction data is available for comparison view.</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      <div className="px-6 py-4 border-b border-neutral-200">
-        <h3 className="font-medium text-neutral-800">Compare with Original PDF</h3>
+    <div className="bg-white border-2 border-black overflow-hidden">
+      <div className="bg-black text-white px-6 py-3">
+        <h3 className="font-bold uppercase tracking-wider text-sm">Compare with Original PDF</h3>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
         <div className="p-4 h-[600px] overflow-auto custom-scrollbar">
           {/* PDF Viewer Component - Using placeholder for now */}
-          <div className="bg-neutral-100 h-full flex justify-center items-center border border-neutral-200 rounded">
+          <div className="bg-white h-full flex justify-center items-center border-2 border-black">
             <div className="text-center p-4">
-              <span className="material-icons text-neutral-400 text-5xl mb-2">picture_as_pdf</span>
-              <p className="text-neutral-500 text-sm">PDF Viewer would render the original PDF here</p>
-              <p className="text-neutral-400 text-xs mt-2">{data.originalFileName}</p>
+              <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
+              <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
             </div>
             {/* Uncomment this when you have a way to fetch the PDF */}
             {/* {pdfUrl && (
@@ -71,19 +81,19 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
         </div>
         
         <div className="p-4 h-[600px] overflow-auto custom-scrollbar">
-          <table className="min-w-full divide-y divide-neutral-200">
-            <thead className="bg-neutral-50 sticky top-0">
+          <table className="min-w-full divide-y divide-black border-2 border-black">
+            <thead className="bg-neutral-100 border-b-2 border-black sticky top-0">
               <tr>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                   Date
                 </th>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                   Description
                 </th>
-                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-black uppercase tracking-wider">
                   Amount
                 </th>
-                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-black uppercase tracking-wider">
                   Balance
                 </th>
               </tr>
@@ -123,21 +133,25 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
         </div>
       </div>
       
-      <div className="px-6 py-4 bg-neutral-50 border-t border-neutral-200 flex justify-end">
+      <div className="px-6 py-4 bg-neutral-100 border-t-2 border-black flex justify-end">
         <div className="flex space-x-3">
           <button 
-            className="text-neutral-600 hover:text-neutral-700 px-4 py-2 text-sm font-medium flex items-center focus:outline-none"
+            className="bauhaus-accent-button py-2 px-4 flex items-center"
             onClick={onReportIssue}
           >
-            <span className="material-icons text-sm mr-1">report_problem</span>
-            Report Issue
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            REPORT ISSUE
           </button>
           <button 
-            className="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 px-4 py-2 rounded-md text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-neutral-300 flex items-center"
+            className="bauhaus-primary-button py-2 px-4 flex items-center"
             onClick={onDownloadCsv}
           >
-            <span className="material-icons text-sm mr-1">file_download</span>
-            Download CSV
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            DOWNLOAD CSV
           </button>
         </div>
       </div>

@@ -108,19 +108,21 @@ export default function ResultsTable({ data, onDownloadCsv }: ResultsTableProps)
         </table>
       </div>
       
-      <div className="p-4 bg-neutral-50 border-t border-neutral-200 flex justify-between items-center">
-        <div className="text-sm text-neutral-600">
-          Showing <span className="font-medium">{Math.min(itemsPerPage, transactions.length)}</span> of <span className="font-medium">{transactions.length}</span> transactions
+      <div className="p-4 bg-neutral-100 border-t-2 border-black flex justify-between items-center">
+        <div className="text-sm font-bold text-black uppercase tracking-wider">
+          Showing {Math.min(itemsPerPage, transactions.length)} of {transactions.length} transactions
         </div>
         
         {totalPages > 1 && (
           <div className="flex space-x-2">
             <button 
-              className="p-2 rounded-md text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700 disabled:opacity-50 disabled:pointer-events-none"
+              className="p-2 border-2 border-black text-black hover:bg-neutral-200 disabled:opacity-50 disabled:pointer-events-none"
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
             >
-              <span className="material-icons text-sm">chevron_left</span>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
             </button>
             
             {Array.from({ length: Math.min(3, totalPages) }, (_, i) => {
@@ -129,10 +131,10 @@ export default function ResultsTable({ data, onDownloadCsv }: ResultsTableProps)
               return (
                 <button 
                   key={pageNum}
-                  className={`px-3 py-1 rounded-md text-sm ${
+                  className={`px-3 py-1 border-2 text-sm font-bold ${
                     currentPage === pageNum 
-                      ? 'bg-primary text-white font-medium' 
-                      : 'text-neutral-600 hover:bg-neutral-200'
+                      ? 'bg-black text-white border-black' 
+                      : 'bg-white text-black border-black hover:bg-neutral-100'
                   }`}
                   onClick={() => goToPage(pageNum)}
                 >
@@ -142,11 +144,13 @@ export default function ResultsTable({ data, onDownloadCsv }: ResultsTableProps)
             })}
             
             <button 
-              className="p-2 rounded-md text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700 disabled:opacity-50 disabled:pointer-events-none"
+              className="p-2 border-2 border-black text-black hover:bg-neutral-200 disabled:opacity-50 disabled:pointer-events-none"
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage === totalPages}
             >
-              <span className="material-icons text-sm">chevron_right</span>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
             </button>
           </div>
         )}
