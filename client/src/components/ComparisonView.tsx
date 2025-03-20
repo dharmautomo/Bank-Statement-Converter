@@ -85,16 +85,28 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
             <thead className="bg-neutral-100 border-b-2 border-black sticky top-0">
               <tr>
                 <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
-                  Date
+                  account_number
                 </th>
                 <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
-                  Description
+                  account_name
                 </th>
-                <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-black uppercase tracking-wider">
-                  Amount
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  currency
                 </th>
-                <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-black uppercase tracking-wider">
-                  Balance
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  transaction_date
+                </th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  transaction_type
+                </th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  description
+                </th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  amount
+                </th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
+                  balance
                 </th>
               </tr>
             </thead>
@@ -112,16 +124,28 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
                 
                 return (
                   <tr key={index}>
-                    <td className="px-4 py-3 text-sm text-neutral-700 whitespace-nowrap">
+                    <td className="px-4 py-3 text-sm text-neutral-700 font-mono">
+                      {transaction.accountNumber || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-neutral-700">
+                      {transaction.accountName || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-neutral-700">
+                      {transaction.currency || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-neutral-700">
                       {transaction.transactionDate}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-neutral-700">
+                      {transaction.transactionType || '—'}
                     </td>
                     <td className="px-4 py-3 text-sm text-neutral-700">
                       {transaction.description}
                     </td>
-                    <td className={`px-4 py-3 text-sm text-right font-mono ${isCredit ? 'text-green-600' : 'text-red-600'}`}>
+                    <td className={`px-4 py-3 text-sm font-mono ${isCredit ? 'text-green-600' : 'text-red-600'}`}>
                       {isCredit ? '' : '-'}{formattedAmount}
                     </td>
-                    <td className="px-4 py-3 text-sm text-neutral-700 text-right font-mono">
+                    <td className="px-4 py-3 text-sm text-neutral-700 font-mono">
                       {transaction.balance ? new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                         .format(parseFloat(transaction.balance)) : '—'}
                     </td>

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams, Link } from 'wouter';
 import ResultsTable from '@/components/ResultsTable';
 import ComparisonView from '@/components/ComparisonView';
+import { type BankStatementResult } from '@shared/schema';
 
 export default function Results() {
   const { toast } = useToast();
@@ -13,13 +14,13 @@ export default function Results() {
   const [showComparison, setShowComparison] = useState(false);
   
   // Fetch the bank statement data
-  const { data: statementData, isLoading, error } = useQuery({
+  const { data: statementData, isLoading, error } = useQuery<BankStatementResult>({
     queryKey: [`/api/bank-statements/${statementId}`],
     enabled: !!statementId && !isNaN(statementId),
   });
   
   // Get all statements for the file tabs navigation
-  const { data: allStatements } = useQuery({
+  const { data: allStatements = [] } = useQuery<any[]>({
     queryKey: ['/api/bank-statements'],
   });
   
@@ -74,9 +75,7 @@ export default function Results() {
           <p className="text-neutral-500 mb-4">
             {error instanceof Error ? error.message : "Could not load the bank statement data."}
           </p>
-          <Link href="/">
-            <a className="text-primary hover:underline">Return to Home</a>
-          </Link>
+          <Link href="/" className="text-primary hover:underline">Return to Home</Link>
         </div>
       </div>
     );
@@ -87,15 +86,11 @@ export default function Results() {
       {/* Page Tabs Nav */}
       <div className="mb-8 border-b border-neutral-200">
         <nav className="flex -mb-px">
-          <Link href="/">
-            <a className="py-3 px-5 text-neutral-500 hover:text-neutral-700 font-medium text-sm">
-              Convert
-            </a>
+          <Link href="/" className="py-3 px-5 text-neutral-500 hover:text-neutral-700 font-medium text-sm">
+            Convert
           </Link>
-          <Link href="/processing">
-            <a className="py-3 px-5 text-neutral-500 hover:text-neutral-700 font-medium text-sm">
-              Processing
-            </a>
+          <Link href="/processing" className="py-3 px-5 text-neutral-500 hover:text-neutral-700 font-medium text-sm">
+            Processing
           </Link>
           <a href="#" className="py-3 px-5 border-b-2 border-primary text-primary font-medium text-sm" aria-current="page">
             Results
@@ -115,11 +110,9 @@ export default function Results() {
               <span className="material-icons text-sm mr-1">file_download</span>
               Download All CSV
             </button>
-            <Link href="/">
-              <a className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center">
-                <span className="material-icons text-sm mr-1">add</span>
-                Convert More
-              </a>
+            <Link href="/" className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-md text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-primary/50 flex items-center">
+              <span className="material-icons text-sm mr-1">add</span>
+              Convert More
             </Link>
           </div>
         </div>
@@ -131,14 +124,16 @@ export default function Results() {
           <div className="border-b border-neutral-200">
             <div className="flex overflow-x-auto custom-scrollbar">
               {allStatements.map((statement: any) => (
-                <Link key={statement.id} href={`/results/${statement.id}`}>
-                  <a className={`px-6 py-3 whitespace-nowrap border-b-2 ${
+                <Link 
+                  key={statement.id} 
+                  href={`/results/${statement.id}`}
+                  className={`px-6 py-3 whitespace-nowrap border-b-2 ${
                     statement.id === statementId 
                       ? 'border-primary text-primary font-medium' 
                       : 'border-transparent text-neutral-500 hover:text-neutral-700'
-                  } text-sm`}>
-                    {statement.originalFileName}
-                  </a>
+                  } text-sm`}
+                >
+                  {statement.originalFileName}
                 </Link>
               ))}
             </div>
