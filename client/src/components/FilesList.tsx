@@ -71,27 +71,27 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
     if (file.status === 'uploading') {
       return (
         <div className="flex items-center">
-          <div className="w-24 bg-black h-2 mr-2">
+          <div className="w-24 bg-gray-200 rounded-full h-1.5 mr-2">
             <div 
-              className="bg-primary h-2" 
+              className="bg-primary h-1.5 rounded-full" 
               style={{ width: `${file.progress}%` }}
             ></div>
           </div>
-          <span className="text-xs font-bold">{Math.round(file.progress)}%</span>
+          <span className="text-xs text-neutral-500">{Math.round(file.progress)}%</span>
         </div>
       );
     }
 
     if (file.status === 'failed') {
       return (
-        <span className="text-xs font-bold uppercase px-3 py-1 bg-black text-white">
+        <span className="status-badge status-failed">
           Failed
         </span>
       );
     }
 
     return (
-      <span className="text-xs font-bold uppercase px-3 py-1 bg-primary text-white">
+      <span className="status-badge status-ready">
         Ready
       </span>
     );
@@ -100,39 +100,44 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
   if (files.length === 0) return null;
 
   return (
-    <div className="bg-white border-2 border-black">
-      <div className="px-6 py-4 bg-black text-white">
-        <h3 className="font-bold uppercase tracking-wider">Uploaded Files</h3>
+    <div className="card">
+      <div className="px-6 py-4 border-b border-neutral-200 flex justify-between items-center">
+        <h3 className="font-medium text-neutral-800">Uploaded Files</h3>
+        <span className="text-sm text-neutral-500">{files.length} file{files.length !== 1 ? 's' : ''}</span>
       </div>
       
-      <div className="divide-y divide-black max-h-80 overflow-y-auto custom-scrollbar">
+      <div className="divide-y divide-neutral-200 max-h-80 overflow-y-auto custom-scrollbar">
         {files.map((file) => (
-          <div key={file.id} className="p-4 flex justify-between items-center hover:bg-neutral-50">
-            <div className="flex items-center">
+          <div key={file.id} className="p-4 flex justify-between items-center hover:bg-gray-50 transition-colors">
+            <div className="flex items-center gap-3">
               <input 
                 type="checkbox" 
                 checked={selectedFiles.has(file.id)} 
                 onChange={() => toggleFileSelection(file.id)}
-                className="w-5 h-5 text-primary border-2 border-black focus:ring-primary"
+                className="w-4 h-4 text-primary rounded border-neutral-300 focus:ring-primary"
                 disabled={file.status === 'uploading'} 
               />
-              <div className="text-primary mx-3">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              <div className="text-neutral-400">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="9" y1="15" x2="15" y2="15"/>
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-bold text-black">{file.file.name}</p>
-                <p className="text-xs uppercase tracking-wider">
+                <p className="text-sm font-medium text-neutral-700">{file.file.name}</p>
+                <p className="text-xs text-neutral-500">
                   PDF • {(file.file.size / (1024 * 1024)).toFixed(2)} MB
                 </p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
               <FileStatus file={file} />
-              <button className="text-black hover:text-primary p-1">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+              <button className="text-neutral-400 hover:text-neutral-700 p-1 rounded">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
                 </svg>
               </button>
             </div>
@@ -140,40 +145,40 @@ export default function FilesList({ files, onRemoveAll, onProcessFiles }: FilesL
         ))}
       </div>
       
-      <div className="px-6 py-4 bg-neutral-100 border-t-2 border-black flex justify-between items-center">
-        <div className="text-sm text-black uppercase font-bold tracking-wider">
-          {selectedFiles.size} files selected
+      <div className="px-6 py-4 bg-gray-50 border-t border-neutral-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div className="text-sm text-neutral-600 w-full sm:w-auto">
+          <span className="font-medium">{selectedFiles.size}</span> of {files.length} files selected
         </div>
-        <div className="flex gap-4">
+        <div className="flex gap-3 w-full sm:w-auto">
           <button 
-            className="bauhaus-accent-button py-2 px-4 flex items-center"
+            className="secondary-button w-full sm:w-auto"
             onClick={onRemoveAll}
             disabled={isProcessing}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 6L6 18M6 6l12 12"/>
             </svg>
-            REMOVE ALL
+            Remove All
           </button>
           <button 
-            className="bauhaus-primary-button py-2 px-4 flex items-center"
+            className="primary-button w-full sm:w-auto"
             onClick={handleProcessFiles}
             disabled={isProcessing || selectedFiles.size === 0}
           >
             {isProcessing ? (
               <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                PROCESSING...
+                Processing...
               </>
             ) : (
               <>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
                 </svg>
-                PROCESS FILES
+                Process Files
               </>
             )}
           </button>
