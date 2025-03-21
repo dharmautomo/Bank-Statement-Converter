@@ -17,7 +17,7 @@ import {
   type BankStatement 
 } from "@shared/schema";
 import { z } from "zod";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf";
+import * as pdfjs from "pdfjs-dist";
 
 // Define multer file type for TypeScript
 // Define Express types for file uploads
@@ -77,7 +77,7 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     const pdfData = new Uint8Array(pdfBytes);
     
     // Parse PDF using PDF.js
-    const loadingTask = pdfjsLib.getDocument({ data: pdfData });
+    const loadingTask = pdfjs.getDocument({ data: pdfData });
     const pdf = await loadingTask.promise;
     
     console.log(`PDF document loaded, pages: ${pdf.numPages}`);
