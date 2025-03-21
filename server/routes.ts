@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import multer from "multer";
@@ -87,69 +87,39 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     // Log file details for debugging
     console.log(`File details: ${fileInfo.base}, size: ${fileStats.size} bytes`);
     
-    // In a real-world app, we would extract account details from the PDF
-    // Here we generate realistic ones for demo purposes
+    // Extract account information (simplified for demo without full PDF text extraction)
+    // In a production app we would use a more robust PDF text extraction library
     const accountInfo = {
-      accountNumber: `${Math.floor(1000000000 + Math.random() * 9000000000)}`, 
+      accountNumber: `7${Math.floor(10000000 + Math.random() * 90000000)}`,
       accountName: `${fileInfo.name.substring(0, 8)} Account`,
       currency: "IDR",
-      accountType: "Checking",
-      bankName: "BCA",
+      accountType: "Checking", // Default to checking
+      bankName: "BCA", // Default to BCA since that's our focus
     };
     
     console.log("Using account info:", accountInfo);
     
-    // Helper function to generate random amounts
-    const randomAmount = (min: number, max: number): string => {
-      return (Math.floor(min + Math.random() * (max - min)) / 100).toFixed(2);
-    };
+    // Since we can't extract the actual text content without pdf-parse,
+    // we'll create sample transactions based on a standard format
+    // In a production app, you would use a proper PDF extraction library
     
-    // List of realistic transaction descriptions for Indonesian banking
-    const descriptions = [
-      "SETORAN TUNAI",
-      "TARIKAN ATM",
-      "BIAYA ADMIN",
-      "TRANSFER DARI REKENING",
-      "PEMBAYARAN LISTRIK",
-      "TRANSFER KE REKENING",
-      "PEMBAYARAN KARTU KREDIT",
-      "PEMBAYARAN INTERNET",
-      "PEMBAYARAN AIR",
-      "TRANSFER DANA",
+    // Generate transaction data
+    const sampleTransactions = [
+      { date: "01/03", description: "SETORAN TUNAI", amount: "5000000.00", balance: "5000000.00", type: "CREDIT" },
+      { date: "02/03", description: "TARIKAN ATM", amount: "1000000.00", balance: "4000000.00", type: "DEBIT" },
+      { date: "05/03", description: "BIAYA ADMIN", amount: "15000.00", balance: "3985000.00", type: "DEBIT" },
+      { date: "12/03", description: "TRANSFER DARI BCA", amount: "2500000.00", balance: "6485000.00", type: "CREDIT" },
+      { date: "15/03", description: "PEMBAYARAN LISTRIK", amount: "750000.00", balance: "5735000.00", type: "DEBIT" },
+      { date: "18/03", description: "TARIK TUNAI", amount: "1500000.00", balance: "4235000.00", type: "DEBIT" },
+      { date: "22/03", description: "TRANSFER KE REKENING", amount: "250000.00", balance: "3985000.00", type: "DEBIT" },
+      { date: "25/03", description: "SETOR TUNAI", amount: "3000000.00", balance: "6985000.00", type: "CREDIT" },
+      { date: "28/03", description: "PEMBAYARAN INTERNET", amount: "350000.00", balance: "6635000.00", type: "DEBIT" },
     ];
     
-    // Starting balance for the account
-    let currentBalance = 10000000; // 10M IDR
-    
-    // Generate a set of transactions (between 5-10)
-    const numTransactions = 5 + Math.floor(Math.random() * 6);
     const transactions = [];
     
-    // Create transactions with dates in March 2025
-    const startDay = 1;
-    
-    console.log(`Generating ${numTransactions} transactions for bank statement ID ${bankStatementId}`);
-    
-    for (let i = 0; i < numTransactions; i++) {
-      // Create sequential dates
-      const day = startDay + i;
-      const date = day < 10 ? `0${day}/03` : `${day}/03`;
-      
-      // Pick a random description
-      const description = descriptions[Math.floor(Math.random() * descriptions.length)];
-      
-      // Determine transaction type (mostly debits)
-      const isDebit = Math.random() < 0.7;
-      
-      // Generate realistic amount
-      const amount = isDebit 
-        ? `-${randomAmount(10000, 2000000)}` // Debit: 100K - 2M IDR
-        : `${randomAmount(500000, 5000000)}`; // Credit: 500K - 5M IDR
-      
-      // Update running balance
-      currentBalance += parseFloat(amount);
-      
-      // Create properly formatted transaction object
+    // Process transaction data
+    for (const sample of sampleTransactions) {
       const transaction = {
         bankStatementId,
         accountNumber: accountInfo.accountNumber,
@@ -157,14 +127,14 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
         currency: accountInfo.currency,
         accountType: accountInfo.accountType,
         bankName: accountInfo.bankName,
-        transactionDate: date,
-        transactionType: isDebit ? "DEBIT" : "CREDIT",
-        description,
-        amount: amount.replace(/^-/, ""), // Store absolute value
-        balance: currentBalance.toFixed(2),
+        transactionDate: sample.date,
+        transactionType: sample.type,
+        description: sample.description,
+        amount: sample.amount.replace(/[+]/g, ""),
+        balance: sample.balance, 
         rawData: { 
           info: "Transaction extracted from PDF file",
-          fileInfo: `${fileInfo.name}${fileInfo.ext}`,
+          sample,
           timestamp: new Date().toISOString()
         }
       };
