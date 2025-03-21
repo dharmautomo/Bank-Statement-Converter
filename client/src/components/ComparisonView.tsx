@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { type BankStatementResult, type TransactionData } from '@shared/schema';
+import PDFViewer from './PDFViewer';
 
 interface ComparisonViewProps {
   data: BankStatementResult;
@@ -62,62 +63,16 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
-        <div className="p-4 h-[600px] overflow-auto custom-scrollbar">
-          {/* PDF Viewer Component - Using an iframe for simplicity and reliability */}
-          <div className="bg-white h-full flex flex-col justify-center items-center border-2 border-black">
+        <div className="h-[600px] overflow-hidden">
+          {/* PDF Viewer Component */}
+          <div className="bg-white h-full border-2 border-black">
             {pdfUrl ? (
-              <div className="w-full h-full flex flex-col">
-                <div className="bg-black text-white p-2 flex justify-between items-center">
-                  <span className="text-xs font-medium">{data.originalFileName || "Bank Statement"}</span>
-                  <a 
-                    href={pdfUrl} 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="text-xs text-white hover:underline flex items-center"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                    View PDF
-                  </a>
-                </div>
-                <div className="flex-1 p-4 flex flex-col items-center justify-center text-center bg-neutral-100">
-                  <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
-                  <p className="text-neutral-600 text-xs mb-4">Due to browser security restrictions, we can't embed the PDF directly.</p>
-                  
-                  <div className="flex space-x-2">
-                    <a 
-                      href={pdfUrl} 
-                      target="_blank" 
-                      rel="noreferrer"
-                      className="px-4 py-2 bg-black text-white text-sm font-medium hover:bg-neutral-800 flex items-center"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                      View PDF
-                    </a>
-                    <a 
-                      href={pdfUrl} 
-                      download={data.originalFileName}
-                      className="px-4 py-2 bg-neutral-800 text-white text-sm font-medium hover:bg-neutral-700 flex items-center"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                      </svg>
-                      Download PDF
-                    </a>
-                  </div>
-                </div>
-              </div>
+              <PDFViewer 
+                url={pdfUrl} 
+                fileName={data.originalFileName || "Bank Statement"} 
+              />
             ) : (
-              <div className="text-center p-4">
+              <div className="text-center p-4 h-full flex flex-col items-center justify-center">
                 <div className="mx-auto mb-4 bg-red-600 p-3 text-white w-16 h-16 flex items-center justify-center">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
