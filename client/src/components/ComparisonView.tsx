@@ -1,9 +1,5 @@
 import { useState, useEffect } from 'react';
 import { type BankStatementResult, type TransactionData } from '@shared/schema';
-import { Document, Page, pdfjs } from 'react-pdf';
-
-// Initialize pdfjs worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 interface ComparisonViewProps {
   data: BankStatementResult;
@@ -12,22 +8,38 @@ interface ComparisonViewProps {
 }
 
 export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: ComparisonViewProps) {
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState<number>(1);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   
   // Load PDF for display
   useEffect(() => {
-    if (data) {
-      // Create a URL to fetch the PDF based on the filename
-      const pdfUrl = `/uploads/${data.fileName}`;
-      setPdfUrl(pdfUrl);
+    if (data && data.fileName) {
+      try {
+        // Create a URL to fetch the PDF based on the filename
+        const pdfUrl = `/uploads/${data.fileName}`;
+        console.log("Attempting to load PDF from:", pdfUrl);
+        
+        // Test if the PDF is accessible
+        fetch(pdfUrl)
+          .then(response => {
+            if (!response.ok) {
+              throw new Error(`PDF fetch failed: ${response.status} ${response.statusText}`);
+            }
+            return response.blob();
+          })
+          .then(() => {
+            console.log("PDF file is accessible");
+            setPdfUrl(pdfUrl);
+          })
+          .catch(error => {
+            console.error("Error fetching PDF:", error);
+            setPdfUrl(null);
+          });
+      } catch (error) {
+        console.error("Error setting up PDF URL:", error);
+        setPdfUrl(null);
+      }
     }
   }, [data]);
-
-  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
-    setNumPages(numPages);
-  }
 
   if (!data || !data.transactions || data.transactions.length === 0) {
     return (
@@ -51,51 +63,50 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
       
       <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
         <div className="p-4 h-[600px] overflow-auto custom-scrollbar">
-          {/* PDF Viewer Component - Using placeholder for now */}
-          <div className="bg-white h-full flex justify-center items-center border-2 border-black">
+          {/* PDF Viewer Component - Using an iframe for simplicity and reliability */}
+          <div className="bg-white h-full flex flex-col justify-center items-center border-2 border-black">
             {pdfUrl ? (
-              <Document
-                file={pdfUrl}
-                onLoadSuccess={onDocumentLoadSuccess}
-                loading={
-                  <div className="text-center p-4">
-                    <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">Loading PDF...</p>
-                    <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
-                  </div>
-                }
-                error={
-                  <div className="text-center p-4">
-                    <div className="mx-auto mb-4 bg-red-600 p-3 text-white w-16 h-16 flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Not Available</p>
-                    <p className="text-neutral-700 text-xs">The PDF could not be loaded</p>
-                  </div>
-                }
-              >
-                <Page 
-                  pageNumber={pageNumber} 
-                  renderTextLayer={false}
-                  renderAnnotationLayer={false}
-                  width={450}
+              <div className="w-full h-full">
+                <div className="bg-black text-white p-2 flex justify-between items-center">
+                  <span className="text-xs font-medium">{data.originalFileName || "Bank Statement"}</span>
+                  <a 
+                    href={pdfUrl} 
+                    target="_blank" 
+                    rel="noreferrer"
+                    className="text-xs text-white hover:underline flex items-center"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    Open in New Tab
+                  </a>
+                </div>
+                <iframe 
+                  src={pdfUrl} 
+                  className="w-full h-[calc(100%-32px)]" 
+                  title="PDF Viewer"
+                  sandbox="allow-same-origin allow-scripts"
+                  onError={() => console.error("Error loading PDF iframe")}
                 />
-              </Document>
+              </div>
             ) : (
               <div className="text-center p-4">
-                <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
+                <div className="mx-auto mb-4 bg-red-600 p-3 text-white w-16 h-16 flex items-center justify-center">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
-                <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
-                <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
+                <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Not Available</p>
+                <p className="text-neutral-700 text-xs">The PDF could not be loaded. You can still view the extracted transactions.</p>
+                
+                <a 
+                  href={`/uploads/${data.fileName}`} 
+                  className="mt-4 inline-block px-4 py-2 bg-black text-white text-sm font-medium hover:bg-neutral-800"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Try Direct Download
+                </a>
               </div>
             )}
           </div>
