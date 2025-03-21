@@ -17,7 +17,8 @@ import {
   type BankStatement 
 } from "@shared/schema";
 import { z } from "zod";
-// Use a simplified fallback approach for PDF parsing without PDF.js
+// Use PDF.js for parsing
+import * as pdfjsLib from 'pdfjs-dist';
 
 // Define multer file type for TypeScript
 // Define Express types for file uploads
@@ -74,21 +75,87 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     
     console.log(`Processing bank statement at ${filePath}`);
     
-    // Default account info
+    // Read the file
+    const pdfBytes = fs.readFileSync(filePath);
+    const pdfData = new Uint8Array(pdfBytes);
+    
+    // Configure PDF.js for Node.js environment
+    // No need to set a worker source in Node.js as it uses built-in workers
+    
+    // Parse PDF using PDF.js
+    const loadingTask = pdfjsLib.getDocument({ data: pdfData });
+    const pdf = await loadingTask.promise;
+    
+    console.log(`PDF document loaded, pages: ${pdf.numPages}`);
+    
+    // Extract account info (usually on the first page)
+    const page1 = await pdf.getPage(1);
+    const content1 = await page1.getTextContent();
+    const accountInfoText = content1.items
+      .map((item: any) => item.str)
+      .join(" ");
+    
+    console.log("Extracted text from first page for account info");
+    
+    // Extract account information using regex patterns for BCA statements
+    const accountNumberPattern = /Account Number\s*:\s*(\d+)/i;
+    const accountNamePattern = /Account Name\s*:\s*([^:]+?)(?=Account|$)/i;
+    const currencyPattern = /(IDR|USD|EUR|SGD)/i;
+    
+    // Default account info in case extraction fails
     let accountInfo = {
-      accountNumber: "1234567890", 
-      accountName: "Example Customer",
+      accountNumber: "Unknown", 
+      accountName: "Unknown",
       currency: "IDR",
       accountType: "Checking",
       bankName: "BCA",
     };
     
-    // Create sample transactions for demonstration
-    const sampleTransactions = extractTransactions("", accountInfo, bankStatementId);
-    console.log(`Created ${sampleTransactions.length} sample transactions`);
+    // Try to extract account details
+    const accountNumberMatch = accountInfoText.match(accountNumberPattern);
+    if (accountNumberMatch && accountNumberMatch[1]) {
+      accountInfo.accountNumber = accountNumberMatch[1].trim();
+    }
     
-    // Store sample transactions
-    for (const transaction of sampleTransactions) {
+    const accountNameMatch = accountInfoText.match(accountNamePattern);
+    if (accountNameMatch && accountNameMatch[1]) {
+      accountInfo.accountName = accountNameMatch[1].trim();
+    }
+    
+    const currencyMatch = accountInfoText.match(currencyPattern);
+    if (currencyMatch && currencyMatch[1]) {
+      accountInfo.currency = currencyMatch[1];
+    }
+    
+    console.log("Extracted account info:", accountInfo);
+    
+    // Array to store all text content from all pages
+    let allTextContent = "";
+    
+    // Process each page to extract the text content
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      
+      // Extract text from each page
+      const pageText = content.items
+        .map((item: any) => item.str)
+        .join(" ");
+      
+      allTextContent += pageText + "\n";
+    }
+    
+    console.log("Extracted full text from all pages");
+    
+    // Extract transactions from the text content
+    const transactions = extractTransactions(allTextContent, accountInfo, bankStatementId);
+    console.log(`Extracted ${transactions.length} transactions`);
+    
+    // Delete any existing transactions for this statement (in case of reprocessing)
+    await storage.deleteTransactionsByBankStatementId(bankStatementId);
+    
+    // Store extracted transactions
+    for (const transaction of transactions) {
       try {
         const validatedTransaction = insertTransactionSchema.parse(transaction);
         await storage.createTransaction(validatedTransaction);
