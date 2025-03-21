@@ -438,12 +438,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get file stats
       const stats = fs.statSync(filePath);
       
-      // Set appropriate headers for better browser handling
+      // Set appropriate headers for better browser handling and inline viewing
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Length', stats.size);
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`); // Changed to inline for in-app viewing
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'public, max-age=0');
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Access-Control-Allow-Origin', '*');
       
