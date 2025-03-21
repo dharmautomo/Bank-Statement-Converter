@@ -427,15 +427,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const uploadDir = path.resolve(os.tmpdir(), "bank-statement-uploads");
       const filePath = path.join(uploadDir, filename);
       
+      console.log(`Serving PDF from path: ${filePath}`);
+      
       // Check if file exists
       if (!fs.existsSync(filePath)) {
+        console.error(`File not found at path: ${filePath}`);
         return res.status(404).json({ message: "File not found" });
       }
       
-      // Send the file
+      // Get file stats
+      const stats = fs.statSync(filePath);
+      
+      // Set appropriate headers for better browser handling
       res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-      fs.createReadStream(filePath).pipe(res);
+      res.setHeader('Content-Length', stats.size);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      
+      // Send the file
+      const fileStream = fs.createReadStream(filePath);
+      fileStream.on('error', (error) => {
+        console.error(`Error streaming file: ${error.message}`);
+        if (!res.headersSent) {
+          res.status(500).json({ message: "Error streaming file" });
+        }
+      });
+      
+      fileStream.pipe(res);
       
     } catch (error) {
       console.error("Error serving PDF:", error);

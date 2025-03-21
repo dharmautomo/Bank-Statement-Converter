@@ -66,7 +66,7 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
           {/* PDF Viewer Component - Using an iframe for simplicity and reliability */}
           <div className="bg-white h-full flex flex-col justify-center items-center border-2 border-black">
             {pdfUrl ? (
-              <div className="w-full h-full">
+              <div className="w-full h-full flex flex-col">
                 <div className="bg-black text-white p-2 flex justify-between items-center">
                   <span className="text-xs font-medium">{data.originalFileName || "Bank Statement"}</span>
                   <a 
@@ -78,16 +78,43 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
-                    Open in New Tab
+                    View PDF
                   </a>
                 </div>
-                <iframe 
-                  src={pdfUrl} 
-                  className="w-full h-[calc(100%-32px)]" 
-                  title="PDF Viewer"
-                  sandbox="allow-same-origin allow-scripts"
-                  onError={() => console.error("Error loading PDF iframe")}
-                />
+                <div className="flex-1 p-4 flex flex-col items-center justify-center text-center bg-neutral-100">
+                  <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
+                  <p className="text-neutral-600 text-xs mb-4">Due to browser security restrictions, we can't embed the PDF directly.</p>
+                  
+                  <div className="flex space-x-2">
+                    <a 
+                      href={pdfUrl} 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="px-4 py-2 bg-black text-white text-sm font-medium hover:bg-neutral-800 flex items-center"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                      View PDF
+                    </a>
+                    <a 
+                      href={pdfUrl} 
+                      download={data.originalFileName}
+                      className="px-4 py-2 bg-neutral-800 text-white text-sm font-medium hover:bg-neutral-700 flex items-center"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                      Download PDF
+                    </a>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="text-center p-4">
