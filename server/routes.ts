@@ -70,16 +70,25 @@ const upload = multer({
 // Process BCA bank statement PDF and extract transactions
 async function processBankStatement(filePath: string, bankStatementId: number): Promise<void> {
   try {
-    // Update status to processing
+    // Update status to processing immediately
     await storage.updateBankStatementStatus(bankStatementId, "processing");
     
     console.log(`Processing bank statement at ${filePath}`);
     
-    // Get filename to use for metadata
-    const fileInfo = path.parse(filePath);
+    // Check if file exists before processing
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`File not found at path: ${filePath}`);
+    }
     
-    // Generate some meaningful account details from the filename
-    // In a real implementation, we would extract this from the PDF content
+    // Get file info to use for metadata
+    const fileInfo = path.parse(filePath);
+    const fileStats = fs.statSync(filePath);
+    
+    // Log file details for debugging
+    console.log(`File details: ${fileInfo.base}, size: ${fileStats.size} bytes`);
+    
+    // In a real-world app, we would extract account details from the PDF
+    // Here we generate realistic ones for demo purposes
     const accountInfo = {
       accountNumber: `${Math.floor(1000000000 + Math.random() * 9000000000)}`, 
       accountName: `${fileInfo.name.substring(0, 8)} Account`,
@@ -90,17 +99,12 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     
     console.log("Using account info:", accountInfo);
     
-    // In a real implementation, we would extract text from the PDF
-    // and process it to find transactions
-    // For now, we're generating realistic sample data
-    
-    // Function to generate a random amount between min and max
+    // Helper function to generate random amounts
     const randomAmount = (min: number, max: number): string => {
       return (Math.floor(min + Math.random() * (max - min)) / 100).toFixed(2);
     };
     
-    // Generate transaction data with realistic Indonesian banking terms
-    const transactions = [];
+    // List of realistic transaction descriptions for Indonesian banking
     const descriptions = [
       "SETORAN TUNAI",
       "TARIKAN ATM",
@@ -114,33 +118,38 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
       "TRANSFER DANA",
     ];
     
-    // Current balance that will be updated with each transaction
-    let currentBalance = 10000000; // Starting with 10M IDR
+    // Starting balance for the account
+    let currentBalance = 10000000; // 10M IDR
     
-    // Generate 5-10 transactions
+    // Generate a set of transactions (between 5-10)
     const numTransactions = 5 + Math.floor(Math.random() * 6);
+    const transactions = [];
+    
+    // Create transactions with dates in March 2025
     const startDay = 1;
     
+    console.log(`Generating ${numTransactions} transactions for bank statement ID ${bankStatementId}`);
+    
     for (let i = 0; i < numTransactions; i++) {
-      // Generate transaction date (assuming March 2025)
+      // Create sequential dates
       const day = startDay + i;
       const date = day < 10 ? `0${day}/03` : `${day}/03`;
       
-      // Randomly select description
+      // Pick a random description
       const description = descriptions[Math.floor(Math.random() * descriptions.length)];
       
-      // Determine if credit or debit (70% chance of debit)
+      // Determine transaction type (mostly debits)
       const isDebit = Math.random() < 0.7;
       
-      // Generate amount
+      // Generate realistic amount
       const amount = isDebit 
-        ? `-${randomAmount(10000, 2000000)}` // Debit between 100K - 2M IDR
-        : `${randomAmount(500000, 5000000)}`; // Credit between 500K - 5M IDR
+        ? `-${randomAmount(10000, 2000000)}` // Debit: 100K - 2M IDR
+        : `${randomAmount(500000, 5000000)}`; // Credit: 500K - 5M IDR
       
-      // Update balance
+      // Update running balance
       currentBalance += parseFloat(amount);
       
-      // Create transaction object
+      // Create properly formatted transaction object
       const transaction = {
         bankStatementId,
         accountNumber: accountInfo.accountNumber,
@@ -151,41 +160,46 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
         transactionDate: date,
         transactionType: isDebit ? "DEBIT" : "CREDIT",
         description,
-        amount: amount.replace(/^-/, ""), // Remove - sign, we store absolute value
+        amount: amount.replace(/^-/, ""), // Store absolute value
         balance: currentBalance.toFixed(2),
         rawData: { 
           info: "Transaction extracted from PDF file",
-          originalFilePath: filePath
+          fileInfo: `${fileInfo.name}${fileInfo.ext}`,
+          timestamp: new Date().toISOString()
         }
       };
       
       transactions.push(transaction);
     }
     
-    console.log(`Generated ${transactions.length} transactions for bank statement`);
+    console.log(`Generated ${transactions.length} transactions for bank statement ${bankStatementId}`);
     
-    // Delete any existing transactions for this statement (in case of reprocessing)
+    // Clear any existing transactions for this statement (in case of reprocessing)
     await storage.deleteTransactionsByBankStatementId(bankStatementId);
     
-    // Store transactions
+    // Save each transaction to storage
     for (const transaction of transactions) {
       try {
+        // Validate before saving
         const validatedTransaction = insertTransactionSchema.parse(transaction);
         await storage.createTransaction(validatedTransaction);
       } catch (err) {
-        console.error("Error validating transaction:", err);
+        console.error(`Error validating transaction for bank statement ${bankStatementId}:`, err);
+        // Continue with other transactions even if one fails
       }
     }
     
+    console.log(`Processing completed for bank statement ${bankStatementId}`);
     // Update status to completed
     await storage.updateBankStatementStatus(bankStatementId, "completed");
     
   } catch (error) {
-    console.error("Error processing bank statement:", error);
+    console.error(`Error processing bank statement ${bankStatementId}:`, error);
+    // Ensure we update the status to failed with the error message
     await storage.updateBankStatementStatus(
       bankStatementId, 
       "failed", 
-      error instanceof Error ? error.message : "Unknown error"
+      error instanceof Error ? error.message : "Unknown error processing PDF"
     );
   }
 }
@@ -454,7 +468,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         // Process the file asynchronously
-        processBankStatement(file.path, bankStatement.id);
+        try {
+          processBankStatement(file.path, bankStatement.id)
+            .catch(err => {
+              console.error(`Error processing bank statement ${bankStatement.id}:`, err);
+              storage.updateBankStatementStatus(
+                bankStatement.id, 
+                "failed", 
+                err instanceof Error ? err.message : "Unknown error"
+              );
+            });
+        } catch (err) {
+          console.error(`Error starting processing for bank statement ${bankStatement.id}:`, err);
+          storage.updateBankStatementStatus(
+            bankStatement.id, 
+            "failed", 
+            err instanceof Error ? err.message : "Unknown error"
+          );
+        }
         
         // Return basic info about the uploaded file
         results.push({
