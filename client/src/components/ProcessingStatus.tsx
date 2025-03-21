@@ -7,17 +7,20 @@ export default function ProcessingStatus() {
   const [location, navigate] = useLocation();
   
   // Get all bank statements to show processing status
-  const { data: bankStatements, isLoading, refetch } = useQuery({
+  const { data: bankStatementsData, isLoading, refetch } = useQuery({
     queryKey: ['/api/bank-statements'],
     refetchInterval: 2000, // Poll every 2 seconds for updates
   });
+  
+  // Ensure bankStatements is always an array
+  const bankStatements: BankStatementResult[] = Array.isArray(bankStatementsData) ? bankStatementsData : [];
 
   // Calculate overall progress
   const calculateProgress = () => {
-    if (!bankStatements || bankStatements.length === 0) return 0;
+    if (bankStatements.length === 0) return 0;
     
     const completedCount = bankStatements.filter(
-      (s: BankStatementResult) => s.status === 'completed' || s.status === 'failed'
+      (s) => s.status === 'completed' || s.status === 'failed'
     ).length;
     
     return Math.round((completedCount / bankStatements.length) * 100);
@@ -25,14 +28,14 @@ export default function ProcessingStatus() {
 
   // Check if all processing is complete
   useEffect(() => {
-    if (bankStatements && bankStatements.length > 0) {
+    if (bankStatements.length > 0) {
       const allComplete = bankStatements.every(
-        (s: BankStatementResult) => s.status === 'completed' || s.status === 'failed'
+        (s) => s.status === 'completed' || s.status === 'failed'
       );
       
       if (allComplete) {
         const successfulFiles = bankStatements.filter(
-          (s: BankStatementResult) => s.status === 'completed'
+          (s) => s.status === 'completed'
         );
         
         if (successfulFiles.length > 0) {
@@ -85,7 +88,7 @@ export default function ProcessingStatus() {
     );
   }
 
-  if (!bankStatements || bankStatements.length === 0) {
+  if (bankStatements.length === 0) {
     return (
       <div className="text-center p-8">
         <p className="text-neutral-600">No files are being processed.</p>
@@ -109,7 +112,7 @@ export default function ProcessingStatus() {
           </div>
           <div className="ml-3">
             <p className="text-sm text-yellow-700">
-              <strong>Note:</strong> The system is currently using sample transaction data to demonstrate format. Each PDF will generate the same structured data regardless of content.
+              <strong>Note:</strong> The system will extract real transaction data from your PDF files using text-based analysis.
             </p>
           </div>
         </div>
@@ -118,14 +121,14 @@ export default function ProcessingStatus() {
       <div className="px-6 py-4 border-b border-neutral-200 flex justify-between items-center">
         <h3 className="font-medium text-neutral-800">Processing Files</h3>
         <div className="text-sm text-neutral-500">
-          {bankStatements.filter((s: BankStatementResult) => 
+          {bankStatements.filter((s) => 
             s.status === 'completed' || s.status === 'failed'
           ).length} of {bankStatements.length} files
         </div>
       </div>
       
       <div className="divide-y divide-neutral-200">
-        {bankStatements.map((statement: BankStatementResult) => (
+        {bankStatements.map((statement) => (
           <div key={statement.id} className="p-4 flex justify-between items-center">
             <div className="flex items-center">
               <span className="material-icons text-neutral-400 mr-3">description</span>

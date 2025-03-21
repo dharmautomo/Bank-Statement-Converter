@@ -17,8 +17,7 @@ import {
   type BankStatement 
 } from "@shared/schema";
 import { z } from "zod";
-// Note: We're using built-in modules for PDF handling to avoid issues with PDF.js
-// A more advanced implementation would use PDF.js, but we're keeping it simpler for now
+import pdfParse from "pdf-parse";
 
 // Define multer file type for TypeScript
 // Define Express types for file uploads
@@ -87,39 +86,155 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     // Log file details for debugging
     console.log(`File details: ${fileInfo.base}, size: ${fileStats.size} bytes`);
     
-    // Extract account information (simplified for demo without full PDF text extraction)
-    // In a production app we would use a more robust PDF text extraction library
+    // Read the PDF file as buffer
+    const dataBuffer = fs.readFileSync(filePath);
+    
+    // Parse PDF content using pdf-parse
+    console.log("Parsing PDF content...");
+    const pdfData = await pdfParse(dataBuffer);
+    console.log(`PDF has ${pdfData.numpages} pages`);
+    console.log("PDF metadata:", pdfData.info);
+    
+    // Extract the text content
+    const pdfText = pdfData.text;
+    console.log("PDF text extracted, content length:", pdfText.length);
+    
+    // Extract account information from PDF text
+    // This is a simplified example - in production, you would use regex patterns
+    // specific to BCA statements or other banks
+    
+    // Initial account info with default values
     const accountInfo = {
-      accountNumber: `7${Math.floor(10000000 + Math.random() * 90000000)}`,
-      accountName: `${fileInfo.name.substring(0, 8)} Account`,
-      currency: "IDR",
-      accountType: "Checking", // Default to checking
-      bankName: "BCA", // Default to BCA since that's our focus
+      accountNumber: "",
+      accountName: "",
+      currency: "IDR", // Default for BCA
+      accountType: "Checking", // Default type
+      bankName: "BCA", // Default for BCA statements
     };
     
-    console.log("Using account info:", accountInfo);
+    // Extract account number and name using regex patterns
+    // Note: These patterns should be adjusted based on the actual BCA statement format
+    const accountNumberMatch = pdfText.match(/Account\s*Number\s*:?\s*(\d+)/i) || 
+                                pdfText.match(/No\s*Rekening\s*:?\s*(\d+)/i) ||
+                                pdfText.match(/(\d{10,})/); // Look for 10+ digit number patterns
     
-    // Since we can't extract the actual text content without pdf-parse,
-    // we'll create sample transactions based on a standard format
-    // In a production app, you would use a proper PDF extraction library
+    if (accountNumberMatch && accountNumberMatch[1]) {
+      accountInfo.accountNumber = accountNumberMatch[1].trim();
+    } else {
+      // If no account number found, generate a placeholder
+      accountInfo.accountNumber = `7${Math.floor(10000000 + Math.random() * 90000000)}`;
+    }
     
-    // Generate transaction data
-    const sampleTransactions = [
-      { date: "01/03", description: "SETORAN TUNAI", amount: "5000000.00", balance: "5000000.00", type: "CREDIT" },
-      { date: "02/03", description: "TARIKAN ATM", amount: "1000000.00", balance: "4000000.00", type: "DEBIT" },
-      { date: "05/03", description: "BIAYA ADMIN", amount: "15000.00", balance: "3985000.00", type: "DEBIT" },
-      { date: "12/03", description: "TRANSFER DARI BCA", amount: "2500000.00", balance: "6485000.00", type: "CREDIT" },
-      { date: "15/03", description: "PEMBAYARAN LISTRIK", amount: "750000.00", balance: "5735000.00", type: "DEBIT" },
-      { date: "18/03", description: "TARIK TUNAI", amount: "1500000.00", balance: "4235000.00", type: "DEBIT" },
-      { date: "22/03", description: "TRANSFER KE REKENING", amount: "250000.00", balance: "3985000.00", type: "DEBIT" },
-      { date: "25/03", description: "SETOR TUNAI", amount: "3000000.00", balance: "6985000.00", type: "CREDIT" },
-      { date: "28/03", description: "PEMBAYARAN INTERNET", amount: "350000.00", balance: "6635000.00", type: "DEBIT" },
-    ];
+    const accountNameMatch = pdfText.match(/Account\s*Name\s*:?\s*([^\n\r]+)/i) || 
+                              pdfText.match(/Nama\s*:?\s*([^\n\r]+)/i);
+    
+    if (accountNameMatch && accountNameMatch[1]) {
+      accountInfo.accountName = accountNameMatch[1].trim();
+    } else {
+      // If no account name found, use a placeholder based on the filename
+      accountInfo.accountName = `${fileInfo.name.substring(0, 8)} Account`;
+    }
+    
+    console.log("Extracted account info:", accountInfo);
+    
+    // Parse transactions from the text content
+    // We'll look for patterns of dates, descriptions, and amounts
+    
+    // Split the text into lines for processing
+    const lines = pdfText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    
+    console.log(`Found ${lines.length} lines of text`);
     
     const transactions = [];
+    let currentBalance = "";
     
-    // Process transaction data
-    for (const sample of sampleTransactions) {
+    // Regular expressions for transaction data
+    // These patterns need to be adjusted based on the actual BCA statement format
+    const datePattern = /(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/; // Matches date patterns like 01/03 or 01/03/2023
+    const amountPattern = /([\d,.]+\.\d{2})/; // Matches monetary amounts like 1,000.00
+    
+    // These keywords help identify transaction types
+    const creditKeywords = ["SETORAN", "TRANSFER DARI", "CR", "CREDIT", "DEPOSIT", "SETOR"];
+    const debitKeywords = ["TARIKAN", "TRANSFER KE", "PEMBAYARAN", "TARIK", "DB", "DEBIT", "PAYMENT", "BIAYA"];
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      // Skip lines that are too short or don't contain transaction data
+      if (line.length < 5) continue;
+      
+      // Look for date patterns as an indicator of transaction lines
+      const dateMatch = line.match(datePattern);
+      if (!dateMatch) continue;
+      
+      let transactionDate = dateMatch[1];
+      let description = "";
+      let amount = "";
+      let balance = "";
+      let transactionType = "";
+      
+      // Extract description - typically follows the date
+      // This is simplified and would need refinement for actual statements
+      description = line.replace(dateMatch[0], "").trim();
+      
+      // Look for amount in the current line or next few lines
+      let amountLine = line;
+      let j = 0;
+      while (!amount && j < 3 && i + j < lines.length) {
+        const nextLine = lines[i + j];
+        const amountMatch = nextLine.match(amountPattern);
+        if (amountMatch) {
+          amount = amountMatch[1];
+          // If we found the amount in a different line, adjust the description
+          if (j > 0) {
+            description = description || nextLine.replace(amountMatch[0], "").trim();
+          }
+          break;
+        }
+        j++;
+      }
+      
+      // If no amount found, skip this potential transaction
+      if (!amount) continue;
+      
+      // Determine transaction type based on keywords or patterns
+      // This is simplified and would need refinement for actual statements
+      if (line.includes("SALDO") || line.includes("BALANCE")) {
+        // This might be a balance line, not a transaction
+        currentBalance = amount;
+        continue;
+      }
+      
+      // Check for credit/debit indicators
+      const isCredit = creditKeywords.some(keyword => line.toUpperCase().includes(keyword));
+      const isDebit = debitKeywords.some(keyword => line.toUpperCase().includes(keyword));
+      
+      if (isCredit) {
+        transactionType = "CREDIT";
+      } else if (isDebit) {
+        transactionType = "DEBIT";
+      } else {
+        // Default to DEBIT if unclear
+        transactionType = "DEBIT";
+      }
+      
+      // For balance, we'd need to find it in the statement
+      // This is simplified - in real statements, balance might be in a separate column
+      balance = currentBalance;
+      
+      // Clean up the description (remove amount and other noise)
+      description = description.replace(amountPattern, "").trim();
+      
+      // Some statements might have description spanning multiple lines
+      // This is a simple approach - more complex parsing might be needed
+      if (description.length < 3 && i + 1 < lines.length) {
+        description = lines[i + 1].trim();
+      }
+      
+      // Skip if we don't have enough data
+      if (!transactionDate || !amount) continue;
+      
+      // Create a transaction object
       const transaction = {
         bankStatementId,
         accountNumber: accountInfo.accountNumber,
@@ -127,14 +242,14 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
         currency: accountInfo.currency,
         accountType: accountInfo.accountType,
         bankName: accountInfo.bankName,
-        transactionDate: sample.date,
-        transactionType: sample.type,
-        description: sample.description,
-        amount: sample.amount.replace(/[+]/g, ""),
-        balance: sample.balance, 
+        transactionDate,
+        transactionType,
+        description: description || "Unknown transaction",
+        amount: amount.replace(/[+]/g, ""),
+        balance,
         rawData: { 
           info: "Transaction extracted from PDF file",
-          sample,
+          lineText: line,
           timestamp: new Date().toISOString()
         }
       };
@@ -142,7 +257,86 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
       transactions.push(transaction);
     }
     
-    console.log(`Generated ${transactions.length} transactions for bank statement ${bankStatementId}`);
+    // If no transactions were parsed, fallback to extracting by common patterns
+    if (transactions.length === 0) {
+      console.log("No transactions found with primary method, trying alternative approach");
+      
+      // Look for blocks of text that might contain transaction data
+      const transactionBlocks = pdfText.match(/(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)[^\n\r]*[\d,.]+\.\d{2}/g) || [];
+      
+      for (const block of transactionBlocks) {
+        const dateMatch = block.match(datePattern);
+        const amountMatch = block.match(amountPattern);
+        
+        if (dateMatch && amountMatch) {
+          const transactionDate = dateMatch[1];
+          const amount = amountMatch[1];
+          
+          // Extract description between date and amount
+          let description = block
+            .substring(dateMatch.index! + dateMatch[0].length, amountMatch.index)
+            .trim();
+            
+          // If description is empty or too short, use a default
+          if (description.length < 3) {
+            description = "Transaction";
+          }
+          
+          // Determine transaction type based on keywords or patterns
+          const isCredit = creditKeywords.some(keyword => block.toUpperCase().includes(keyword));
+          const transactionType = isCredit ? "CREDIT" : "DEBIT";
+          
+          // Create a transaction object
+          const transaction = {
+            bankStatementId,
+            accountNumber: accountInfo.accountNumber,
+            accountName: accountInfo.accountName,
+            currency: accountInfo.currency,
+            accountType: accountInfo.accountType,
+            bankName: accountInfo.bankName,
+            transactionDate,
+            transactionType,
+            description,
+            amount: amount.replace(/[+]/g, ""),
+            balance: "",
+            rawData: { 
+              info: "Transaction extracted using alternative method",
+              blockText: block,
+              timestamp: new Date().toISOString()
+            }
+          };
+          
+          transactions.push(transaction);
+        }
+      }
+    }
+    
+    console.log(`Extracted ${transactions.length} transactions for bank statement ${bankStatementId}`);
+    
+    // If still no transactions found, add a note transaction
+    if (transactions.length === 0) {
+      console.log("No transactions could be extracted, adding note transaction");
+      
+      const transaction = {
+        bankStatementId,
+        accountNumber: accountInfo.accountNumber,
+        accountName: accountInfo.accountName,
+        currency: accountInfo.currency,
+        accountType: accountInfo.accountType,
+        bankName: accountInfo.bankName,
+        transactionDate: new Date().toLocaleDateString(),
+        transactionType: "NOTE",
+        description: "No transactions could be automatically extracted from this statement",
+        amount: "0.00",
+        balance: "0.00",
+        rawData: { 
+          info: "No transactions found in PDF",
+          timestamp: new Date().toISOString()
+        }
+      };
+      
+      transactions.push(transaction);
+    }
     
     // Clear any existing transactions for this statement (in case of reprocessing)
     await storage.deleteTransactionsByBankStatementId(bankStatementId);
