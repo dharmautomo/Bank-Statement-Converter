@@ -20,6 +20,7 @@ import { z } from "zod";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf";
 
 // Define multer file type for TypeScript
+// Define Express types for file uploads
 interface MulterFile {
   fieldname: string;
   originalname: string;
@@ -29,7 +30,7 @@ interface MulterFile {
   destination: string;
   filename: string;
   path: string;
-  buffer: Buffer;
+  buffer?: Buffer;
 }
 
 // Configure multer for file uploads
@@ -372,7 +373,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const apiRouter = app.route("/api");
   
   // Upload PDF files
-  app.post("/api/upload", upload.array("files"), async (req: Request & { files?: MulterFile[] }, res: Response) => {
+  app.post("/api/upload", upload.array("files"), async (req: any, res: Response) => {
     try {
       if (!req.files || req.files.length === 0) {
         return res.status(400).json({ message: "No files uploaded" });
