@@ -473,6 +473,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const results = [];
       
       for (const file of uploadedFiles) {
+        console.log(`Processing file: ${file.originalname}, size: ${file.size} bytes`);
+        
         // Create bank statement record
         const bankStatement = await storage.createBankStatement({
           userId: null, // Anonymous upload
@@ -484,25 +486,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           errorMessage: null
         });
         
-        // Process the file asynchronously
-        try {
-          processBankStatement(file.path, bankStatement.id)
-            .catch(err => {
-              console.error(`Error processing bank statement ${bankStatement.id}:`, err);
-              storage.updateBankStatementStatus(
-                bankStatement.id, 
-                "failed", 
-                err instanceof Error ? err.message : "Unknown error"
-              );
-            });
-        } catch (err) {
-          console.error(`Error starting processing for bank statement ${bankStatement.id}:`, err);
-          storage.updateBankStatementStatus(
-            bankStatement.id, 
-            "failed", 
-            err instanceof Error ? err.message : "Unknown error"
-          );
-        }
+        console.log(`Created bank statement with ID: ${bankStatement.id}`);
+        
+        // Start processing immediately but don't wait for completion
+        // to respond to the client quickly
+        (async () => {
+          try {
+            console.log(`Starting processing for statement ID: ${bankStatement.id}`);
+            await processBankStatement(file.path, bankStatement.id);
+            console.log(`Processing completed for statement ID: ${bankStatement.id}`);
+          } catch (err) {
+            console.error(`Error processing bank statement ${bankStatement.id}:`, err);
+            await storage.updateBankStatementStatus(
+              bankStatement.id, 
+              "failed", 
+              err instanceof Error ? err.message : "Unknown error"
+            );
+          }
+        })();
         
         // Return basic info about the uploaded file
         results.push({
