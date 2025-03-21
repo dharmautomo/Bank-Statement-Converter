@@ -19,9 +19,9 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
   // Load PDF for display
   useEffect(() => {
     if (data) {
-      // In a real implementation, we would fetch the PDF from the server
-      // For this demo, we're using a placeholder for the PDF viewer
-      setPdfUrl(null);
+      // Create a URL to fetch the PDF based on the filename
+      const pdfUrl = `/uploads/${data.fileName}`;
+      setPdfUrl(pdfUrl);
     }
   }, [data]);
 
