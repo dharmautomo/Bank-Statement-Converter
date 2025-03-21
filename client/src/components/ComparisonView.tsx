@@ -53,21 +53,32 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
         <div className="p-4 h-[600px] overflow-auto custom-scrollbar">
           {/* PDF Viewer Component - Using placeholder for now */}
           <div className="bg-white h-full flex justify-center items-center border-2 border-black">
-            <div className="text-center p-4">
-              <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
-              <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
-            </div>
-            {/* Uncomment this when you have a way to fetch the PDF */}
-            {/* {pdfUrl && (
+            {pdfUrl ? (
               <Document
                 file={pdfUrl}
                 onLoadSuccess={onDocumentLoadSuccess}
-                loading={<div className="loading">Loading PDF...</div>}
+                loading={
+                  <div className="text-center p-4">
+                    <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">Loading PDF...</p>
+                    <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
+                  </div>
+                }
+                error={
+                  <div className="text-center p-4">
+                    <div className="mx-auto mb-4 bg-red-600 p-3 text-white w-16 h-16 flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Not Available</p>
+                    <p className="text-neutral-700 text-xs">The PDF could not be loaded</p>
+                  </div>
+                }
               >
                 <Page 
                   pageNumber={pageNumber} 
@@ -76,7 +87,17 @@ export default function ComparisonView({ data, onDownloadCsv, onReportIssue }: C
                   width={450}
                 />
               </Document>
-            )} */}
+            ) : (
+              <div className="text-center p-4">
+                <div className="mx-auto mb-4 bg-black p-3 text-white w-16 h-16 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <p className="text-black font-bold text-sm uppercase tracking-wider mb-2">PDF Preview</p>
+                <p className="text-neutral-700 text-xs">{data.originalFileName}</p>
+              </div>
+            )}
           </div>
         </div>
         

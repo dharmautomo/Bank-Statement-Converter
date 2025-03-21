@@ -397,6 +397,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Set up API routes
   const apiRouter = app.route("/api");
   
+  // Serve uploaded PDF files
+  app.get("/uploads/:filename", async (req: Request, res: Response) => {
+    try {
+      const { filename } = req.params;
+      if (!filename) {
+        return res.status(400).json({ message: "Filename is required" });
+      }
+      
+      // Security check to prevent directory traversal
+      if (filename.includes('../') || filename.includes('..\\')) {
+        return res.status(403).json({ message: "Invalid filename" });
+      }
+      
+      const uploadDir = path.resolve(os.tmpdir(), "bank-statement-uploads");
+      const filePath = path.join(uploadDir, filename);
+      
+      // Check if file exists
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ message: "File not found" });
+      }
+      
+      // Send the file
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      fs.createReadStream(filePath).pipe(res);
+      
+    } catch (error) {
+      console.error("Error serving PDF:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Unknown error occurred" 
+      });
+    }
+  });
+  
   // Upload PDF files
   app.post("/api/upload", upload.array("files"), async (req: any, res: Response) => {
     try {
