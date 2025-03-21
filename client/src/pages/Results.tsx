@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from '@tanstack/react-query';
 import { useParams, Link } from 'wouter';
-import ResultsTable from '@/components/ResultsTable';
 import ComparisonView from '@/components/ComparisonView';
 import { type BankStatementResult } from '@shared/schema';
 
@@ -10,8 +8,6 @@ export default function Results() {
   const { toast } = useToast();
   const { id } = useParams();
   const statementId = parseInt(id || "0");
-  
-  const [showComparison, setShowComparison] = useState(false);
   
   // Fetch the bank statement data
   const { data: statementData, isLoading, error } = useQuery<BankStatementResult>({
@@ -141,47 +137,12 @@ export default function Results() {
         </div>
       )}
       
-      {/* View Toggle */}
-      <div className="mb-6 flex justify-end">
-        <div className="inline-flex rounded-md shadow-sm" role="group">
-          <button
-            type="button"
-            className={`px-4 py-2 text-sm font-medium ${
-              !showComparison 
-                ? 'bg-primary text-white' 
-                : 'bg-white text-neutral-700 hover:bg-neutral-50'
-            } border border-primary rounded-l-md`}
-            onClick={() => setShowComparison(false)}
-          >
-            Table View
-          </button>
-          <button
-            type="button"
-            className={`px-4 py-2 text-sm font-medium ${
-              showComparison 
-                ? 'bg-primary text-white' 
-                : 'bg-white text-neutral-700 hover:bg-neutral-50'
-            } border border-primary rounded-r-md`}
-            onClick={() => setShowComparison(true)}
-          >
-            Comparison View
-          </button>
-        </div>
-      </div>
-      
       {/* Results Content */}
-      {showComparison ? (
-        <ComparisonView 
-          data={statementData as BankStatementResult} 
-          onDownloadCsv={handleDownloadCsv} 
-          onReportIssue={handleReportIssue} 
-        />
-      ) : (
-        <ResultsTable 
-          data={statementData as BankStatementResult} 
-          onDownloadCsv={handleDownloadCsv} 
-        />
-      )}
+      <ComparisonView 
+        data={statementData as BankStatementResult} 
+        onDownloadCsv={handleDownloadCsv} 
+        onReportIssue={handleReportIssue} 
+      />
     </div>
   );
 }
