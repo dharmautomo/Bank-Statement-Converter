@@ -272,10 +272,16 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
       
       // Look for balance in the current line and context lines
       for (const contextLine of contextLines) {
-        const allAmounts = [...contextLine.matchAll(balancePattern)].map(m => m[0]);
-        if (allAmounts.length >= 2 && allAmounts[1] !== amount) {
+        // We need to use global regex for matchAll
+        const globalBalancePattern = new RegExp(balancePattern.source, 'g');
+        
+        // Find all amount matches in this line
+        const matches = contextLine.match(globalBalancePattern) || [];
+        
+        // If we have at least 2 amounts in the line, and the second one is different from the transaction amount
+        if (matches.length >= 2 && matches[1] !== amount) {
           // Second amount is likely the balance
-          balance = allAmounts[1];
+          balance = matches[1];
           lastFoundBalance = balance;
           break;
         }
