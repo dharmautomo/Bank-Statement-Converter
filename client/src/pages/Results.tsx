@@ -172,13 +172,13 @@ export default function Results() {
       {/* Results Content */}
       {showComparison ? (
         <ComparisonView 
-          data={statementData} 
+          data={statementData as BankStatementResult} 
           onDownloadCsv={handleDownloadCsv} 
           onReportIssue={handleReportIssue} 
         />
       ) : (
         <ResultsTable 
-          data={statementData} 
+          data={statementData as BankStatementResult} 
           onDownloadCsv={handleDownloadCsv} 
         />
       )}
