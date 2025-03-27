@@ -1,0 +1,337 @@
+import os
+import re
+import csv
+import pdfplumber
+from datetime import datetime
+from flask import Flask, request, render_template, send_file, redirect, url_for, flash
+import io
+import logging
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+app = Flask(__name__)
+app.secret_key = 'bca_statement_parser_secret_key'
+
+# Create uploads directory if it doesn't exist
+os.makedirs('uploads', exist_ok=True)
+
+# Dictionary to map Indonesian month abbreviations to numbers
+MONTH_MAPPING = {
+    'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04', 'Mei': '05', 
+    'Jun': '06', 'Jul': '07', 'Agu': '08', 'Sep': '09', 'Okt': '10', 
+    'Nov': '11', 'Des': '12'
+}
+
+class BCAStatementParser:
+    def __init__(self, pdf_path):
+        self.pdf_path = pdf_path
+        self.account_number = None
+        self.account_name = None
+        self.currency = None
+        self.year = None
+        self.transactions = []
+        
+    def parse(self):
+        """Main parsing function"""
+        try:
+            with pdfplumber.open(self.pdf_path) as pdf:
+                # Parse header information from the first page
+                first_page = pdf.pages[0]
+                first_page_text = first_page.extract_text()
+                self._parse_header(first_page_text)
+                
+                # Process each page to extract transactions
+                all_text = ""
+                for page in pdf.pages:
+                    page_text = page.extract_text()
+                    all_text += page_text + "\n"
+                
+                self._parse_transactions(all_text)
+                
+            return self.transactions
+        except Exception as e:
+            logger.error(f"Error parsing PDF: {str(e)}")
+            raise
+    
+    def _parse_header(self, text):
+        """Extract header information"""
+        try:
+            # Extract account number
+            account_number_match = re.search(r'No\.\s+rekening\s+:?\s*(\d+)', text, re.IGNORECASE)
+            if account_number_match:
+                self.account_number = account_number_match.group(1).strip()
+            
+            # Extract account name
+            account_name_match = re.search(r'Nama\s+:?\s*([^\n]+)', text, re.IGNORECASE)
+            if account_name_match:
+                self.account_name = account_name_match.group(1).strip()
+            
+            # Extract currency
+            currency_match = re.search(r'Kode\s+Mata\s+Uang\s+:?\s*([^\n]+)', text, re.IGNORECASE)
+            if currency_match:
+                currency_code = currency_match.group(1).strip()
+                self.currency = "IDR" if currency_code == "Rp" else currency_code
+            
+            # Extract year from period
+            period_match = re.search(r'Periode\s+:?\s*\d{2}/\d{2}/(\d{4})', text, re.IGNORECASE)
+            if period_match:
+                self.year = period_match.group(1)
+            
+            logger.info(f"Parsed header: Account={self.account_number}, Name={self.account_name}, Currency={self.currency}, Year={self.year}")
+        except Exception as e:
+            logger.error(f"Error parsing header: {str(e)}")
+            raise
+    
+    def _parse_transactions(self, text):
+        """Extract transactions from text"""
+        try:
+            # Regular expression to match transaction lines
+            # This matches patterns like: "01-Agu 97 615,240.00 DB 21,906,555.60"
+            transaction_pattern = r'(\d{2})-([A-Za-z]{3})\s+(\d+)\s+([\d,.]+)\s+(DB|CR)\s+([\d,.]+)'
+            
+            # Find all matches
+            matches = re.finditer(transaction_pattern, text)
+            
+            # Process each match
+            for match in matches:
+                day = match.group(1)
+                month_abbr = match.group(2)
+                cabang = match.group(3)
+                amount_str = match.group(4)
+                txn_type_indicator = match.group(5)
+                balance_str = match.group(6)
+                
+                # Convert month abbreviation to number
+                month = MONTH_MAPPING.get(month_abbr, "01")  # Default to "01" if not found
+                
+                # Format date as DD-MM-YYYY 00:00:00
+                transaction_date = f"{day}-{month}-{self.year} 00:00:00"
+                
+                # Determine transaction type
+                transaction_type = "CREDIT" if txn_type_indicator == "CR" else "DEBIT"
+                
+                # Normalize amount (remove commas)
+                amount = amount_str.replace(",", "")
+                
+                # Normalize balance
+                balance = balance_str.replace(",", "")
+                
+                # Find corresponding description
+                # Look for the description in the lines following the transaction line
+                # This is complex and might need refinement based on actual PDF structure
+                description_start_pos = match.end()
+                description_end_pos = text.find(f"\n{day}-", description_start_pos)
+                if description_end_pos == -1:
+                    description_end_pos = text.find("\n\n", description_start_pos)
+                
+                if description_end_pos != -1:
+                    description = text[description_start_pos:description_end_pos].strip()
+                else:
+                    description = "Description not found"
+                
+                # Clean up description - remove multiple spaces and newlines
+                description = re.sub(r'\s+', ' ', description).strip()
+                
+                # Create transaction record
+                transaction = {
+                    'account_number': self.account_number,
+                    'account_name': self.account_name,
+                    'currency': self.currency,
+                    'balance': balance,
+                    'account_type': 'SAVINGS',
+                    'bank_name': 'BCA',
+                    'transaction_date': transaction_date,
+                    'transaction_type': transaction_type,
+                    'description': description,
+                    'amount': amount
+                }
+                
+                self.transactions.append(transaction)
+            
+            logger.info(f"Parsed {len(self.transactions)} transactions")
+        except Exception as e:
+            logger.error(f"Error parsing transactions: {str(e)}")
+            raise
+    
+    def export_to_csv(self, output_path=None):
+        """Export transactions to CSV"""
+        try:
+            if not self.transactions:
+                logger.warning("No transactions to export")
+                return False
+            
+            # Define CSV headers
+            headers = [
+                'account_number', 'account_name', 'currency', 'balance', 
+                'account_type', 'bank_name', 'transaction_date', 
+                'transaction_type', 'description', 'amount'
+            ]
+            
+            # If output_path is provided, write to file
+            if output_path:
+                with open(output_path, 'w', newline='', encoding='utf-8') as csvfile:
+                    writer = csv.DictWriter(csvfile, fieldnames=headers)
+                    writer.writeheader()
+                    writer.writerows(self.transactions)
+                logger.info(f"CSV exported to {output_path}")
+                return True
+            
+            # Otherwise, return as string
+            output = io.StringIO()
+            writer = csv.DictWriter(output, fieldnames=headers)
+            writer.writeheader()
+            writer.writerows(self.transactions)
+            return output.getvalue()
+        
+        except Exception as e:
+            logger.error(f"Error exporting to CSV: {str(e)}")
+            raise
+
+
+# Flask routes
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/upload', methods=['POST'])
+def upload_file():
+    if 'file' not in request.files:
+        flash('No file part')
+        return redirect(request.url)
+    
+    file = request.files['file']
+    
+    if file.filename == '':
+        flash('No selected file')
+        return redirect(request.url)
+    
+    if file and file.filename.endswith('.pdf'):
+        try:
+            # Save the uploaded file
+            file_path = os.path.join('uploads', file.filename)
+            file.save(file_path)
+            
+            # Parse the statement
+            parser = BCAStatementParser(file_path)
+            parser.parse()
+            
+            # Generate CSV in memory
+            csv_data = parser.export_to_csv()
+            
+            # Create in-memory file-like object for download
+            output = io.StringIO()
+            output.write(csv_data)
+            output.seek(0)
+            
+            # Clean up uploaded file
+            os.remove(file_path)
+            
+            # Generate a download name
+            download_name = f"BCA_Statement_{datetime.now().strftime('%Y%m%d%H%M%S')}.csv"
+            
+            return send_file(
+                io.BytesIO(output.getvalue().encode('utf-8')),
+                mimetype='text/csv',
+                as_attachment=True,
+                download_name=download_name
+            )
+        
+        except Exception as e:
+            flash(f'Error processing file: {str(e)}')
+            logger.error(f"Error processing upload: {str(e)}")
+            return redirect(url_for('index'))
+    
+    else:
+        flash('Only PDF files are allowed')
+        return redirect(url_for('index'))
+
+# HTML Template (create a templates folder and put this in index.html)
+"""
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BCA Statement Parser</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 5px;
+        }
+        h1 {
+            color: #0066cc;
+        }
+        .upload-form {
+            margin-top: 20px;
+        }
+        .messages {
+            margin: 20px 0;
+            padding: 10px;
+            background-color: #f8f8f8;
+            border-radius: 5px;
+        }
+        .message {
+            padding: 5px;
+            margin: 5px 0;
+        }
+        .error {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        .success {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        .btn {
+            background-color: #0066cc;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn:hover {
+            background-color: #004c99;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BCA Bank Statement Parser</h1>
+        <p>Upload your BCA bank statement PDF file to convert it to CSV format.</p>
+        
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message {% if 'Error' in message %}error{% else %}success{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        
+        <div class="upload-form">
+            <form method="POST" action="/upload" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".pdf" required>
+                <br><br>
+                <button type="submit" class="btn">Upload and Convert</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
+"""
+
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host='0.0.0.0', port=port, debug=True)

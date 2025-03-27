@@ -145,6 +145,7 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     console.log("Extracted account info:", accountInfo);
     
     // ===== 2. Indonesian Month Conversion Helper =====
+    // Complete mapping for Indonesian and English month abbreviations
     const indonesianMonths: { [key: string]: string } = {
       'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04', 'Mei': '05', 'May': '05',
       'Jun': '06', 'Jul': '07', 'Agu': '08', 'Aug': '08', 'Sep': '09', 'Okt': '10',
@@ -361,54 +362,126 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     if (transactions.length === 0) {
       console.log("No transactions found with primary method, trying alternative approach");
       
-      // Regex to find transaction blocks throughout the PDF
-      // Looks for date pattern followed by text and then an amount
-      const transactionBlockPattern = new RegExp(
-        `(${datePattern.source})`  + // Date part
-        '([\\s\\S]+?)' +             // Description part (non-greedy)
-        '(' +                        // Start of amount pattern
-        amountPatterns.map(p => p.source).join('|') + // All amount patterns
-        ')',
-        'g'
-      );
+      // ===== 7.1 BCA SPECIFIC TRANSACTION PATTERN =====
+      // Using the pattern from the Python implementation for better accuracy
+      // This matches patterns like: "01-Agu 97 615,240.00 DB 21,906,555.60"
+      const bcaTransactionPattern = /(\d{2})-([A-Za-z]{3})\s+(\d+)\s+([\d,.]+)\s+(DB|CR)\s+([\d,.]+)/g;
       
-      // Process all matches in the PDF text
-      let match;
-      while ((match = transactionBlockPattern.exec(pdfText)) !== null) {
-        // Extract match components
-        const rawDate = match[1];
-        const descriptionBlock = match[2];
-        const amountStr = match[3];
-        
-        // Format the transaction date
-        const transactionDate = formatTransactionDate(rawDate);
-        
-        // Clean up description - remove excess whitespace
-        let description = descriptionBlock.replace(/\s+/g, ' ').trim();
-        
-        // Determine transaction type - CR for credit, otherwise debit
-        let transactionType = "DEBIT";
-        if (match[0].toUpperCase().includes(" CR") || match[0].toUpperCase().includes("CREDIT")) {
-          transactionType = "CREDIT";
+      // Find all matches using this specific pattern
+      let bcaMatch;
+      while ((bcaMatch = bcaTransactionPattern.exec(pdfText)) !== null) {
+        try {
+          // Extract components based on the Python pattern
+          const day = bcaMatch[1];
+          const monthAbbr = bcaMatch[2];
+          const cabang = bcaMatch[3]; // Branch/cabang number
+          const amountStr = bcaMatch[4];
+          const txnTypeIndicator = bcaMatch[5];
+          const balanceStr = bcaMatch[6];
+          
+          // Convert month abbreviation to number
+          const month = indonesianMonths[monthAbbr] || "01";  // Default to "01" if not found
+          
+          // Format date as DD-MM-YYYY 00:00:00
+          const transactionDate = `${day}-${month}-${statementYear} 00:00:00`;
+          
+          // Determine transaction type
+          const transactionType = txnTypeIndicator === "CR" ? "CREDIT" : "DEBIT";
+          
+          // Find corresponding description - look for text after the transaction line
+          const matchEndPos = bcaMatch.index + bcaMatch[0].length;
+          const nextDateMatch = pdfText.indexOf(`\n${day}-`, matchEndPos);
+          const descEndPos = nextDateMatch !== -1 ? nextDateMatch : pdfText.indexOf("\n\n", matchEndPos);
+          
+          let description = "Description not found";
+          if (descEndPos !== -1) {
+            description = pdfText.substring(matchEndPos, descEndPos).trim();
+          }
+          
+          // Clean up description - remove multiple spaces and newlines
+          description = description.replace(/\s+/g, ' ').trim();
+          
+          // Create transaction object with the format from the specification
+          const transaction = {
+            bankStatementId,
+            accountNumber: accountInfo.accountNumber,
+            accountName: accountInfo.accountName,
+            currency: accountInfo.currency,
+            accountType: accountInfo.accountType,
+            bankName: accountInfo.bankName,
+            transactionDate,
+            transactionType,
+            description,
+            amount: normalizeAmount(amountStr),
+            balance: normalizeAmount(balanceStr),
+            rawData: { 
+              matchText: bcaMatch[0],
+              cabang,
+              rawDate: `${day}-${monthAbbr}`
+            }
+          };
+          
+          transactions.push(transaction);
+        } catch (err) {
+          console.error("Error processing BCA transaction match:", err);
+          // Continue to next match
         }
+      }
+      
+      // ===== 7.2 GENERIC FALLBACK APPROACH =====
+      // If still no transactions found, use the generic pattern
+      if (transactions.length === 0) {
+        console.log("No transactions found with BCA-specific pattern, trying generic pattern");
         
-        // Create transaction object
-        const transaction = {
-          bankStatementId,
-          accountNumber: accountInfo.accountNumber,
-          accountName: accountInfo.accountName,
-          currency: accountInfo.currency,
-          accountType: accountInfo.accountType,
-          bankName: accountInfo.bankName,
-          transactionDate,
-          transactionType,
-          description,
-          amount: normalizeAmount(amountStr),
-          balance: "",  // May not be available
-          rawData: { blockText: match[0] }
-        };
+        // Regex to find transaction blocks throughout the PDF
+        // Looks for date pattern followed by text and then an amount
+        const transactionBlockPattern = new RegExp(
+          `(${datePattern.source})`  + // Date part
+          '([\\s\\S]+?)' +             // Description part (non-greedy)
+          '(' +                        // Start of amount pattern
+          amountPatterns.map(p => p.source).join('|') + // All amount patterns
+          ')',
+          'g'
+        );
         
-        transactions.push(transaction);
+        // Process all matches in the PDF text
+        let match;
+        while ((match = transactionBlockPattern.exec(pdfText)) !== null) {
+          // Extract match components
+          const rawDate = match[1];
+          const descriptionBlock = match[2];
+          const amountStr = match[3];
+          
+          // Format the transaction date
+          const transactionDate = formatTransactionDate(rawDate);
+          
+          // Clean up description - remove excess whitespace
+          let description = descriptionBlock.replace(/\s+/g, ' ').trim();
+          
+          // Determine transaction type - CR for credit, otherwise debit
+          let transactionType = "DEBIT";
+          if (match[0].toUpperCase().includes(" CR") || match[0].toUpperCase().includes("CREDIT")) {
+            transactionType = "CREDIT";
+          }
+          
+          // Create transaction object
+          const transaction = {
+            bankStatementId,
+            accountNumber: accountInfo.accountNumber,
+            accountName: accountInfo.accountName,
+            currency: accountInfo.currency,
+            accountType: accountInfo.accountType,
+            bankName: accountInfo.bankName,
+            transactionDate,
+            transactionType,
+            description,
+            amount: normalizeAmount(amountStr),
+            balance: "",  // May not be available
+            rawData: { blockText: match[0] }
+          };
+          
+          transactions.push(transaction);
+        }
       }
     }
     
