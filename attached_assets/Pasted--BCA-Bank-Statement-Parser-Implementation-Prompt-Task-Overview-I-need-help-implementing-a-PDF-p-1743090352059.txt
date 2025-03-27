@@ -1,0 +1,90 @@
+# BCA Bank Statement Parser Implementation Prompt
+
+## Task Overview
+I need help implementing a PDF parser for BCA (Bank Central Asia) bank statements that extracts transaction data and converts it to CSV format. The parser should be implemented in my Replit app.
+
+## Input Format
+The input is a PDF file of a BCA bank statement that contains:
+- Header information with account details
+- A table of transactions with dates, descriptions, branches/cabang, amounts, and balances
+- Footer summary information
+
+## Output Requirements
+The parser should output a CSV file with the following columns:
+- account_number (extracted from header)
+- account_name (extracted from header)
+- currency (converted from "Rp" to "IDR")
+- balance (from balance/saldo column)
+- account_type (always "SAVINGS")
+- bank_name (always "BCA")
+- transaction_date (formatted as DD-MM-YYYY 00:00:00)
+- transaction_type (CREDIT or DEBIT based on presence of "CR")
+- description (the full description field)
+- amount (numeric amount without CR/DB notation)
+
+## Extraction Rules
+
+### Header Information
+- **Account Number**: Extract from "No. rekening : XXXXXXXXX"
+- **Account Name**: Extract from "Nama : XXXX XXX"
+- **Currency**: Convert from "Kode Mata Uang : Rp" to "IDR"
+- **Period**: Extract year from "Periode : DD/MM/YYYY - DD/MM/YYYY" for date formatting
+
+### Transaction Information
+- **Transaction Date**: Combine day from "DD-MMM" with month (Agu = 08) and year from header; format as "DD-MM-YYYY 00:00:00"
+- **Transaction Type**: If amount contains "CR" then "CREDIT", otherwise "DEBIT"
+- **Description**: Extract full description field
+- **Amount**: Extract numeric amount without CR/DB notation
+- **Balance**: Extract balance amount
+
+## Technical Requirements
+1. Use a PDF parsing library like PyPDF2, pdfplumber, or pdf2image + pytesseract
+2. Implement regex patterns to extract header information
+3. Process each page and handle multi-page statements
+4. Maintain transaction order as in the original PDF
+5. Handle Indonesian month abbreviations (Agu = August, etc.)
+6. Normalize currency amounts (remove commas)
+7. Export to CSV with appropriate encoding (UTF-8)
+
+## Example Transformation
+Original PDF row:
+```
+01-Agu 97 615,240.00 DB 21,906,555.60
+TRSF E-BANKING DB 0108/FTSCY/WS95051 615240.00 pembelian keprluan produksi FENDY GUNADI
+```
+
+Converted to CSV:
+```
+971131313,DZARGO INDO GROUP PT,IDR,21906555.60,SAVINGS,BCA,01-08-2024 00:00:00,DEBIT,TRSF E-BANKING DB 0108/FTSCY/WS95051 615240.00 pembelian keprluan produksi FENDY GUNADI,615240.00
+```
+
+## Edge Cases to Handle
+1. Multi-line descriptions
+2. Different formats across statement months
+3. PDF extraction quality issues
+4. Non-ASCII characters in names and descriptions
+5. Varying spacing and alignment in PDF
+
+## Implementation Approach
+1. First parse header information
+2. Identify transaction rows with regex patterns
+3. Join multi-line descriptions
+4. Extract and normalize numeric values
+5. Apply date formatting
+6. Generate CSV output
+
+## Code Structure
+1. Create a main parser function
+2. Implement helper functions for specific extraction tasks
+3. Add validation and error handling
+4. Include logging for debugging
+5. Create a simple UI for file upload and download (if needed)
+
+## Libraries to Consider
+- PyPDF2 or pdfplumber for PDF parsing
+- pandas for data manipulation
+- re for regex operations
+- csv for CSV file handling
+- pytesseract (with Tesseract OCR) if text extraction is challenging
+
+Please provide a complete implementation that can be integrated into my Replit app, with appropriate error handling and documentation.

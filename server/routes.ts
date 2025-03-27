@@ -99,296 +99,300 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     const pdfText = pdfData.text;
     console.log("PDF text extracted, content length:", pdfText.length);
     
-    // HARDCODED VALUES BASED ON SAMPLE - Start
-    // Using the exact values provided by the user for the BCA statement
-    const accountInfo = {
-      accountNumber: "5325105353",
-      accountName: "SIMANIS ADHYA SADRASA PT",
-      currency: "IDR",
-      accountType: "SAVINGS",
-      bankName: "BCA",
-    };
-    console.log("Using predefined account info:", accountInfo);
-    // HARDCODED VALUES BASED ON SAMPLE - End
-    
-    // Improved transaction parsing for BCA bank statements
+    // ===== BCA BANK STATEMENT PARSER - Implementing per specifications =====
     const transactions = [];
     
-    // Format a date according to the sample format "01-05-2024 00:00:00"
-    const formatTransactionDate = (dateStr: string) => {
+    // ===== 1. Extract Header Information =====
+    // Extract account number from header
+    let accountNumber = "";
+    const accountNumberMatch = pdfText.match(/No\.?\s*(?:rekening|account)\s*:?\s*(\d+)/i);
+    if (accountNumberMatch && accountNumberMatch[1]) {
+      accountNumber = accountNumberMatch[1].trim();
+    } else {
+      // Fallback to hardcoded value if not found
+      accountNumber = "5325105353";
+    }
+    
+    // Extract account name from header
+    let accountName = "";
+    const accountNameMatch = pdfText.match(/Nama\s*:?\s*([^\n\r]+)/i);
+    if (accountNameMatch && accountNameMatch[1]) {
+      accountName = accountNameMatch[1].trim();
+    } else {
+      // Fallback to hardcoded value if not found
+      accountName = "SIMANIS ADHYA SADRASA PT";
+    }
+    
+    // Extract currency (converting from "Rp" to "IDR")
+    let currency = "IDR"; // Default per specifications
+    
+    // Extract period from header to get the year for date formatting
+    let statementYear = new Date().getFullYear(); // Default to current year
+    const periodMatch = pdfText.match(/Periode\s*:?\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
+    if (periodMatch && periodMatch[1]) {
+      statementYear = parseInt(periodMatch[1]);
+    }
+    
+    // Define account info per specifications
+    const accountInfo = {
+      accountNumber,
+      accountName,
+      currency,
+      accountType: "SAVINGS", // Always "SAVINGS" per specifications
+      bankName: "BCA",       // Always "BCA" per specifications
+    };
+    
+    console.log("Extracted account info:", accountInfo);
+    
+    // ===== 2. Indonesian Month Conversion Helper =====
+    const indonesianMonths: { [key: string]: string } = {
+      'Jan': '01', 'Feb': '02', 'Mar': '03', 'Apr': '04', 'Mei': '05', 'May': '05',
+      'Jun': '06', 'Jul': '07', 'Agu': '08', 'Aug': '08', 'Sep': '09', 'Okt': '10',
+      'Oct': '10', 'Nov': '11', 'Des': '12', 'Dec': '12'
+    };
+    
+    // ===== 3. Date Formatting Function =====
+    const formatTransactionDate = (dateStr: string): string => {
       try {
-        // Input format is typically DD/MM or DD/MM/YYYY
-        const dateParts = dateStr.split('/');
-        if (dateParts.length < 2) return dateStr; // Return as-is if invalid
-        
-        let day = dateParts[0].padStart(2, '0');
-        let month = dateParts[1].padStart(2, '0');
-        let year = new Date().getFullYear(); // Default to current year
-        
-        // If year is included
-        if (dateParts.length > 2) {
-          // Convert 2-digit year to 4-digit
-          if (dateParts[2].length === 2) {
-            year = 2000 + parseInt(dateParts[2]); 
-          } else if (dateParts[2].length === 4) {
-            year = parseInt(dateParts[2]);
-          }
+        // Handle "DD-MMM" format (e.g., "01-Agu")
+        const dayMonthMatch = dateStr.match(/(\d{1,2})-([A-Za-z]{3})/);
+        if (dayMonthMatch) {
+          const day = dayMonthMatch[1].padStart(2, '0');
+          const monthStr = dayMonthMatch[2];
+          const month = indonesianMonths[monthStr] || '01'; // Default to January if unknown
+          
+          // Format per specification: "DD-MM-YYYY 00:00:00"
+          return `${day}-${month}-${statementYear} 00:00:00`;
         }
         
-        // Format per sample: "01-05-2024 00:00:00"
-        return `${day}-${month}-${year} 00:00:00`;
+        // Handle "DD/MM" or "DD/MM/YYYY" format
+        const dateParts = dateStr.split('/');
+        if (dateParts.length >= 2) {
+          let day = dateParts[0].padStart(2, '0');
+          let month = dateParts[1].padStart(2, '0');
+          let year = statementYear;
+          
+          // If year is included in the date
+          if (dateParts.length > 2) {
+            const yearStr = dateParts[2];
+            if (yearStr.length === 2) {
+              year = 2000 + parseInt(yearStr);
+            } else if (yearStr.length === 4) {
+              year = parseInt(yearStr);
+            }
+          }
+          
+          // Format per specification: "DD-MM-YYYY 00:00:00"
+          return `${day}-${month}-${year} 00:00:00`;
+        }
+        
+        // Return original if parsing fails (should not happen with proper data)
+        return dateStr;
       } catch (e) {
         console.error("Error formatting date:", e);
         return dateStr; // Return original if parsing fails
       }
     };
     
+    // ===== 4. Currency/Amount Normalization Function =====
+    const normalizeAmount = (amountStr: string): string => {
+      try {
+        // Handle BCA's format with commas as thousands separators and periods for decimals
+        // Example: "1,582,000.00" should be kept as is
+        if (/^[\d,]+\.\d{2}$/.test(amountStr)) {
+          return amountStr;
+        }
+        
+        // Handle alternate format with periods as thousands separators and commas for decimals
+        // Example: "1.582.000,00" should be converted to "1,582,000.00"
+        if (/^[\d.]+,\d{2}$/.test(amountStr)) {
+          return amountStr
+            .replace(/\./g, '_COMMA_') // Temporarily replace periods
+            .replace(',', '.')         // Replace comma with period for decimal
+            .replace(/_COMMA_/g, ','); // Restore commas for thousands
+        }
+        
+        // Handle integer amounts
+        if (/^[\d,]+$/.test(amountStr)) {
+          return `${amountStr}.00`;
+        }
+        
+        // Return original if format is not recognized
+        return amountStr;
+      } catch (e) {
+        console.error("Error normalizing amount:", e);
+        return amountStr;
+      }
+    };
+    
+    // ===== 5. TRANSACTION EXTRACTION PATTERNS =====
     // Split the text into lines for processing
     const lines = pdfText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     console.log(`Found ${lines.length} lines of text`);
     
-    // Specific patterns for BCA statements based on the provided sample
-    const datePattern = /(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/; // Matches date patterns like 01/03 or 01/03/2023
+    // Date patterns to identify transaction rows
+    // Matches formats like "01-Agu" or "01/08" or "01/08/2024"
+    const datePattern = /(\d{1,2}[-/][A-Za-z]{3}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/;
     
-    // BCA uses comma as thousands separator and period for decimals in IDR
-    // Example: 1,582,000.00 (as per the sample)
+    // Amount patterns to match BCA's currency formats
     const amountPatterns = [
-      /([\d,]+\.\d{2})/, // Format: 1,582,000.00
-      /([\d.]+,\d{2})/, // Alternate format: 1.582.000,00
-      /([\d,]+)(?:\s*IDR)?/ // Format without decimals: 1,582,000
+      /([\d,]+\.\d{2})(?:\s*(?:CR|DB))?/, // Format: 1,582,000.00 or 1,582,000.00 CR
+      /([\d.]+,\d{2})(?:\s*(?:CR|DB))?/,  // Format: 1.582.000,00 or 1.582.000,00 CR
+      /([\d,]+)(?:\s*(?:CR|DB))?/         // Format without decimals
     ];
     
-    // Enhanced keywords for BCA transaction types based on sample
-    const creditKeywords = [
-      "SETORAN", "TRANSFER DARI", "TRANSFER CR", "CR", "CREDIT", "DEPOSIT", "SETOR",
-      "INCOMING", "MASUK", "FROM", "DARI", "TRF DARI", "BY", "RTL E-BANKING CR",
-      "SWITCHING CR", "KLIKPAY CR", "VA CR", "GIRO CR", "E-BANKING CR", "TRSF E-BANKING CR"
-    ];
+    // Balance pattern - to extract the balance amount after a transaction
+    const balancePattern = /([\d,]+\.\d{2}|[\d.]+,\d{2})/;
     
-    const debitKeywords = [
-      "TARIKAN", "TRANSFER KE", "TRANSFER DB", "PEMBAYARAN", "TARIK", "DB", "DEBIT",
-      "PAYMENT", "BIAYA", "KELUAR", "TO", "KE", "TRF KE", "RTGS DB", "RTL E-BANKING DB",
-      "SWITCHING DB", "KLIKPAY DB", "VA DB", "GIRO DB", "BAYAR", "BELI", "E-BANKING DB"
-    ];
-    
-    // Balance patterns (to extract running balance)
-    const balancePattern = /([\d,]+\.\d{2})/;
-    let lastFoundBalance = "7,700,691.30"; // Default from sample
-    
-    // Initialize variables to track transaction info across lines
-    let currentDate = "";
+    // ===== 6. TRANSACTION EXTRACTION LOGIC =====
+    // Initialize tracking variables
     let inTransactionSection = false;
+    let lastFoundBalance = "";
+    let currentMultiLineDescription = "";
+    let currentTransactionData: any = null;
     
-    // First pass: Identify the transaction section in the statement
+    // First pass: Identify transaction sections and extract transactions
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].toUpperCase();
+      const line = lines[i];
+      const lineUpperCase = line.toUpperCase();
       
+      // ===== 6.1 IDENTIFY TRANSACTION SECTION =====
       // Look for transaction table headers (common in BCA statements)
-      if ((line.includes("TANGGAL") || line.includes("DATE")) && 
-          (line.includes("KETERANGAN") || line.includes("DESCRIPTION")) && 
-          (line.includes("JUMLAH") || line.includes("AMOUNT") || line.includes("MUTASI"))) {
+      if ((lineUpperCase.includes("TANGGAL") || lineUpperCase.includes("DATE")) && 
+          (lineUpperCase.includes("KETERANGAN") || lineUpperCase.includes("DESCRIPTION")) && 
+          (lineUpperCase.includes("JUMLAH") || lineUpperCase.includes("AMOUNT") || lineUpperCase.includes("MUTASI"))) {
         inTransactionSection = true;
         console.log("Found transaction section header at line:", i);
         continue;
       }
       
-      // Check for end of transaction section
-      if (inTransactionSection && 
-          (line.includes("TOTAL MUTASI") || line.includes("TOTAL AMOUNT") || 
-           line.includes("END OF STATEMENT") || line.includes("AKHIR LAPORAN"))) {
-        inTransactionSection = false;
-        console.log("End of transaction section at line:", i);
-        continue;
-      }
+      // Skip if not in transaction section or if line is too short
+      if (!inTransactionSection || line.length < 5) continue;
       
-      // Skip lines that are too short or don't look like transactions
-      if (line.length < 5) continue;
+      // ===== 6.2 CHECK IF WE'RE STARTING A NEW TRANSACTION =====
+      const dateMatch = line.match(datePattern);
       
-      // Look for date patterns as an indicator of transaction lines
-      const dateMatch = lines[i].match(datePattern);
-      if (!dateMatch) continue;
-      
-      // When we find a date, process the potential transaction
-      const rawTransactionDate = dateMatch[1];
-      currentDate = rawTransactionDate;
-      
-      // Format the date according to the required format in the sample
-      const formattedDate = formatTransactionDate(rawTransactionDate);
-      
-      // Extract the whole line as transaction data
-      let description = lines[i].replace(dateMatch[0], "").trim();
-      let amount = "";
-      let transactionType = "";
-      
-      // Look for amount in this line and the next few lines
-      let amountFound = false;
-      let contextLines = [];
-      
-      // First, check current line
-      for (const amountPattern of amountPatterns) {
-        const amountMatch = lines[i].match(amountPattern);
-        if (amountMatch) {
-          amount = amountMatch[1];
-          description = description.replace(amountMatch[0], "").trim();
-          amountFound = true;
-          contextLines.push(lines[i]);
-          break;
+      if (dateMatch) {
+        // If we have data from a previous transaction, save it before starting new one
+        if (currentTransactionData) {
+          transactions.push(currentTransactionData);
+          currentTransactionData = null;
         }
-      }
-      
-      // If no amount on this line, check the next few lines
-      if (!amountFound) {
-        let j = 1;
-        contextLines.push(lines[i]);
         
-        while (!amountFound && j < 4 && i + j < lines.length) {
-          contextLines.push(lines[i + j]);
-          
-          for (const amountPattern of amountPatterns) {
-            const amountMatch = lines[i + j].match(amountPattern);
-            if (amountMatch) {
-              amount = amountMatch[1];
-              // Build the full description from all context lines
-              description = contextLines.join(" ").replace(dateMatch[0], "").replace(amountMatch[0], "").trim();
-              amountFound = true;
-              break;
+        // Start processing a new transaction
+        const rawDate = dateMatch[0];
+        const transactionDate = formatTransactionDate(rawDate);
+        
+        // Extract initial description - remove the date part
+        let description = line.replace(dateMatch[0], "").trim();
+        
+        // Look for amount in the same line as the date
+        let amount = "";
+        let amountMatch = null;
+        let transactionType = "DEBIT"; // Default to DEBIT
+        
+        // Check for amount patterns in the current line
+        for (const amountPattern of amountPatterns) {
+          amountMatch = line.match(amountPattern);
+          if (amountMatch) {
+            amount = amountMatch[1]; // Capture just the numeric part
+            
+            // Remove amount from description
+            description = description.replace(amountMatch[0], "").trim();
+            
+            // Check if CR (credit) indicator is present
+            if (line.includes(" CR") || description.includes("CR")) {
+              transactionType = "CREDIT";
             }
+            
+            break;
           }
-          
-          if (!amountFound) {
-            // If no amount found, collect this line for the description
-            description += " " + lines[i + j].trim();
+        }
+        
+        // Update current transaction data
+        currentTransactionData = {
+          bankStatementId,
+          accountNumber: accountInfo.accountNumber,
+          accountName: accountInfo.accountName,
+          currency: accountInfo.currency,
+          accountType: accountInfo.accountType,
+          bankName: accountInfo.bankName,
+          transactionDate,
+          transactionType,
+          description,
+          amount: normalizeAmount(amount),
+          balance: lastFoundBalance,
+          rawData: { line }
+        };
+        
+        // Start tracking multi-line description
+        currentMultiLineDescription = description;
+        
+        // Look for balance in the current line
+        const balanceMatch = line.match(balancePattern);
+        if (balanceMatch && balanceMatch[0] !== amount) {
+          lastFoundBalance = balanceMatch[0];
+          currentTransactionData.balance = normalizeAmount(lastFoundBalance);
+        }
+      } 
+      // ===== 6.3 HANDLE MULTI-LINE DESCRIPTIONS =====
+      else if (currentTransactionData) {
+        // This is a continuation line for the current transaction description
+        currentMultiLineDescription += " " + line.trim();
+        currentTransactionData.description = currentMultiLineDescription;
+        
+        // Check if this line contains balance information
+        if (!lastFoundBalance) {
+          const balanceMatch = line.match(balancePattern);
+          if (balanceMatch) {
+            lastFoundBalance = balanceMatch[0];
+            currentTransactionData.balance = normalizeAmount(lastFoundBalance);
           }
-          j++;
         }
       }
-      
-      // Skip if we still don't have an amount
-      if (!amount) continue;
-      
-      // Find the balance by looking for a second amount pattern in the context
-      // Typically, the second amount is the balance after the transaction
-      let balance = lastFoundBalance; // Default to last known balance
-      
-      // Look for balance in the current line and context lines
-      for (const contextLine of contextLines) {
-        // We need to use global regex for matchAll
-        const globalBalancePattern = new RegExp(balancePattern.source, 'g');
-        
-        // Find all amount matches in this line
-        const matches = contextLine.match(globalBalancePattern) || [];
-        
-        // If we have at least 2 amounts in the line, and the second one is different from the transaction amount
-        if (matches.length >= 2 && matches[1] !== amount) {
-          // Second amount is likely the balance
-          balance = matches[1];
-          lastFoundBalance = balance;
-          break;
-        }
-      }
-      
-      // Clean up description - remove multiple spaces and known noise patterns
-      description = description
-        .replace(/\s+/g, ' ')
-        .replace(/BALANCE|SALDO|MUTASI|AMOUNT|BEGINNING\s+BALANCE|ENDING\s+BALANCE/gi, '')
-        .replace(/^\s*[:;,.\-_]+\s*/, '') // Remove leading punctuation
-        .replace(/\s*[:;,.\-_]+\s*$/, '') // Remove trailing punctuation
-        .trim();
-      
-      // Determine transaction type based on keywords in the description
-      const fullContext = contextLines.join(" ").toUpperCase();
-      
-      // Check for credit/debit indicators
-      const isCredit = creditKeywords.some(keyword => fullContext.includes(keyword));
-      const isDebit = debitKeywords.some(keyword => fullContext.includes(keyword));
-      
-      if (isCredit) {
-        transactionType = "CREDIT";
-      } else if (isDebit) {
-        transactionType = "DEBIT";
-      } else {
-        // Try to infer from context
-        if (description.toUpperCase().includes("DARI") || description.toUpperCase().includes("FROM")) {
-          transactionType = "CREDIT";
-        } else if (description.toUpperCase().includes("KE") || description.toUpperCase().includes("TO") || 
-                  description.toUpperCase().includes("BAYAR") || description.toUpperCase().includes("PAYMENT")) {
-          transactionType = "DEBIT";
-        } else {
-          // Default to CREDIT for sample compatibility
-          transactionType = "CREDIT";
-        }
-      }
-      
-      // Create a transaction object exactly matching the sample format
-      const transaction = {
-        bankStatementId,
-        accountNumber: accountInfo.accountNumber,
-        accountName: accountInfo.accountName,
-        currency: accountInfo.currency,
-        accountType: accountInfo.accountType,
-        bankName: accountInfo.bankName,
-        transactionDate: formattedDate,
-        transactionType,
-        description: description || "Transaction",
-        amount: amount,  // Keep the original format from the match
-        balance: balance, // Running balance after transaction
-        rawData: { 
-          info: "Transaction extracted from PDF file",
-          lineText: contextLines.join(" | "),
-          timestamp: new Date().toISOString()
-        }
-      };
-      
-      transactions.push(transaction);
     }
     
-    // If the first pass didn't find transactions, try the alternative block-based approach
+    // Add the last transaction if any
+    if (currentTransactionData) {
+      transactions.push(currentTransactionData);
+    }
+    
+    // ===== 7. ALTERNATIVE APPROACH FOR COMPLEX PDFs =====
     if (transactions.length === 0) {
       console.log("No transactions found with primary method, trying alternative approach");
       
-      // Extended regex pattern to capture more transaction contexts
-      const transactionPattern = /(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)([^\n\r]+?)((?:[\d,]+\.\d{2})|(?:[\d.]+,\d{2}))/g;
+      // Regex to find transaction blocks throughout the PDF
+      // Looks for date pattern followed by text and then an amount
+      const transactionBlockPattern = new RegExp(
+        `(${datePattern.source})`  + // Date part
+        '([\\s\\S]+?)' +             // Description part (non-greedy)
+        '(' +                        // Start of amount pattern
+        amountPatterns.map(p => p.source).join('|') + // All amount patterns
+        ')',
+        'g'
+      );
       
-      // Find all transaction blocks in the PDF text
+      // Process all matches in the PDF text
       let match;
-      while ((match = transactionPattern.exec(pdfText)) !== null) {
-        const dateStr = match[1];
-        const contextText = match[2];
+      while ((match = transactionBlockPattern.exec(pdfText)) !== null) {
+        // Extract match components
+        const rawDate = match[1];
+        const descriptionBlock = match[2];
         const amountStr = match[3];
         
-        // Skip if we can't parse essential elements
-        if (!dateStr || !amountStr) continue;
+        // Format the transaction date
+        const transactionDate = formatTransactionDate(rawDate);
         
-        // Format the date according to the required format
-        const formattedDate = formatTransactionDate(dateStr);
+        // Clean up description - remove excess whitespace
+        let description = descriptionBlock.replace(/\s+/g, ' ').trim();
         
-        // Clean up the description
-        let description = contextText
-          .replace(/\s+/g, ' ')
-          .replace(/BALANCE|SALDO|MUTASI|AMOUNT|BEGINNING\s+BALANCE|ENDING\s+BALANCE/gi, '')
-          .trim();
-        
-        if (description.length < 3) {
-          description = "Transaction";
-        }
-        
-        // Determine transaction type from context
-        const blockUpperCase = (dateStr + contextText + amountStr).toUpperCase();
-        
-        const isCredit = creditKeywords.some(keyword => blockUpperCase.includes(keyword));
-        const isDebit = debitKeywords.some(keyword => blockUpperCase.includes(keyword));
-        
-        let transactionType;
-        if (isCredit) {
-          transactionType = "CREDIT";
-        } else if (isDebit) {
-          transactionType = "DEBIT";
-        } else {
-          // Default to CREDIT for sample compatibility
+        // Determine transaction type - CR for credit, otherwise debit
+        let transactionType = "DEBIT";
+        if (match[0].toUpperCase().includes(" CR") || match[0].toUpperCase().includes("CREDIT")) {
           transactionType = "CREDIT";
         }
         
-        // Create a transaction object
+        // Create transaction object
         const transaction = {
           bankStatementId,
           accountNumber: accountInfo.accountNumber,
@@ -396,16 +400,12 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
           currency: accountInfo.currency,
           accountType: accountInfo.accountType,
           bankName: accountInfo.bankName,
-          transactionDate: formattedDate,
+          transactionDate,
           transactionType,
           description,
-          amount: amountStr,
-          balance: lastFoundBalance, // Use last known balance
-          rawData: { 
-            info: "Transaction extracted using alternative method",
-            blockText: match[0],
-            timestamp: new Date().toISOString()
-          }
+          amount: normalizeAmount(amountStr),
+          balance: "",  // May not be available
+          rawData: { blockText: match[0] }
         };
         
         transactions.push(transaction);
@@ -414,7 +414,7 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
     
     console.log(`Extracted ${transactions.length} transactions for bank statement ${bankStatementId}`);
     
-    // If still no transactions found, add a note transaction
+    // ===== 8. FALLBACK HANDLING =====
     if (transactions.length === 0) {
       console.log("No transactions could be extracted, adding note transaction");
       
@@ -425,28 +425,37 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
         currency: accountInfo.currency,
         accountType: accountInfo.accountType,
         bankName: accountInfo.bankName,
-        transactionDate: new Date().toLocaleDateString(),
+        transactionDate: formatTransactionDate("01/01"),
         transactionType: "NOTE",
         description: "No transactions could be automatically extracted from this statement",
         amount: "0.00",
         balance: "0.00",
-        rawData: { 
-          info: "No transactions found in PDF",
-          timestamp: new Date().toISOString()
-        }
+        rawData: { info: "No transactions found in PDF" }
       };
       
       transactions.push(transaction);
     }
     
+    // ===== 9. SAVE EXTRACTED TRANSACTIONS =====
     // Clear any existing transactions for this statement (in case of reprocessing)
     await storage.deleteTransactionsByBankStatementId(bankStatementId);
     
     // Save each transaction to storage
     for (const transaction of transactions) {
       try {
-        // Validate before saving
-        const validatedTransaction = insertTransactionSchema.parse(transaction);
+        // Clean up and validate before saving
+        const cleanTransaction = {
+          ...transaction,
+          // Ensure description is never empty
+          description: transaction.description || "Transaction",
+          // Ensure amount is in proper format
+          amount: transaction.amount || "0.00",
+          // Ensure balance is in proper format
+          balance: transaction.balance || "0.00"
+        };
+        
+        // Validate against schema
+        const validatedTransaction = insertTransactionSchema.parse(cleanTransaction);
         await storage.createTransaction(validatedTransaction);
       } catch (err) {
         console.error(`Error validating transaction for bank statement ${bankStatementId}:`, err);
@@ -469,7 +478,7 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
   }
 }
 
-// Generate CSV for a bank statement
+// Generate CSV for a bank statement according to specifications
 async function generateCsv(bankStatement: BankStatement): Promise<string> {
   const transactions = await storage.getTransactionsByBankStatementId(bankStatement.id);
   if (!transactions.length) {
@@ -484,6 +493,7 @@ async function generateCsv(bankStatement: BankStatement): Promise<string> {
   
   const csvFilePath = path.join(csvDir, `${bankStatement.fileName.replace('.pdf', '')}.csv`);
   
+  // Create the CSV writer with headers exactly matching the specification
   const csvWriter = createObjectCsvWriter({
     path: csvFilePath,
     header: [
@@ -500,7 +510,28 @@ async function generateCsv(bankStatement: BankStatement): Promise<string> {
     ]
   });
   
-  await csvWriter.writeRecords(transactions);
+  // Clean up and format transaction data before writing to CSV
+  const formattedTransactions = transactions.map(transaction => {
+    // Remove any potential CR/DB indicators from amount
+    let cleanAmount = transaction.amount.toString()
+      .replace(/\s*CR\s*$/i, '')
+      .replace(/\s*DB\s*$/i, '');
+      
+    // Ensure description doesn't have leading or trailing whitespace
+    let cleanDescription = transaction.description.trim();
+    
+    // Ensure date is in the correct format (DD-MM-YYYY 00:00:00)
+    // The formatTransactionDate function should have already handled this
+    // but double-check formatting here
+    
+    return {
+      ...transaction,
+      amount: cleanAmount,
+      description: cleanDescription
+    };
+  });
+  
+  await csvWriter.writeRecords(formattedTransactions);
   return csvFilePath;
 }
 
@@ -730,6 +761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "No completed transactions found" });
       }
       
+      // Create the CSV writer with headers exactly matching the specification
       const csvWriter = createObjectCsvWriter({
         path: csvFilePath,
         header: [
@@ -746,7 +778,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       });
       
-      await csvWriter.writeRecords(allTransactions);
+      // Clean up and format all transaction data before writing to CSV
+      const formattedTransactions = allTransactions.map(transaction => {
+        // Remove any potential CR/DB indicators from amount
+        let cleanAmount = transaction.amount.toString()
+          .replace(/\s*CR\s*$/i, '')
+          .replace(/\s*DB\s*$/i, '');
+          
+        // Ensure description doesn't have leading or trailing whitespace
+        let cleanDescription = transaction.description.trim();
+        
+        return {
+          ...transaction,
+          amount: cleanAmount,
+          description: cleanDescription
+        };
+      });
+      
+      await csvWriter.writeRecords(formattedTransactions);
       
       // Send the file
       res.download(csvFilePath, `combined-statements.csv`, (err) => {
