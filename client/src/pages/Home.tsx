@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from 'wouter';
-import { apiRequest, queryClient } from '@/lib/queryClient';
+import { queryClient } from '@/lib/queryClient';
 import FileUpload from '@/components/FileUpload';
 import FilesList from '@/components/FilesList';
 import { type UploadingFile } from '@shared/schema';
-import { nanoid } from 'nanoid';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { FileText, Upload, Database } from 'lucide-react';
 
 export default function Home() {
   const { toast } = useToast();
@@ -96,41 +99,53 @@ export default function Home() {
   };
 
   return (
-    <div className="bauhaus-geometric-bg">
-      <div className="bauhaus-container py-8">
-        {/* Page Tabs Nav */}
-        <div className="mb-8 border-b-2 border-black">
-          <nav className="flex -mb-px">
-            <a href="#" className="py-3 px-5 bg-black text-white font-bold text-xs uppercase tracking-wider" aria-current="page">
-              Convert
-            </a>
-            <a href="#" className="py-3 px-5 text-black hover:bg-black hover:text-white font-medium text-xs uppercase tracking-wider">
-              Documents
-            </a>
-            <a href="#" className="py-3 px-5 text-black hover:bg-black hover:text-white font-medium text-xs uppercase tracking-wider">
-              Results
-            </a>
-          </nav>
-        </div>
+    <div className="container mx-auto py-8 px-4">
+      {/* Page Tabs Nav */}
+      <Tabs defaultValue="convert" className="mb-8">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="convert" className="flex items-center gap-2">
+            <Upload className="h-4 w-4" />
+            <span>Convert</span>
+          </TabsTrigger>
+          <TabsTrigger value="documents" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            <span>Documents</span>
+          </TabsTrigger>
+          <TabsTrigger value="results" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            <span>Results</span>
+          </TabsTrigger>
+        </TabsList>
         
-        {/* Main Content */}
-        <div className="mb-16">
-          <div className="flex flex-col md:flex-row items-center md:items-start mb-12 gap-8">
-            <div className="bg-black text-white p-6 md:p-8 w-full md:w-1/3 flex flex-col justify-center">
-              <h2 className="text-3xl font-bold uppercase tracking-wider mb-6">
-                Convert Bank Statements to CSV
-              </h2>
-              <p className="text-white/90 mb-4 font-medium">
-                Upload your BCA bank statement PDFs to extract transaction data with normalized columns.
-              </p>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <div className="h-12 bg-white/20"></div>
-                <div className="h-12 bg-white/10"></div>
-                <div className="h-12 bg-white/20"></div>
-              </div>
-            </div>
+        <TabsContent value="convert" className="mt-6">
+          {/* Main Content */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            <Card className="md:col-span-1">
+              <CardHeader className="bg-primary text-primary-foreground">
+                <CardTitle>Convert Bank Statements to CSV</CardTitle>
+                <CardDescription className="text-primary-foreground/90">
+                  Upload your BCA bank statement PDFs to extract transaction data with normalized columns.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <ul className="space-y-2">
+                  <li className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-primary"></div>
+                    <span>Automatically extract transactions</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-primary"></div>
+                    <span>Convert to standardized CSV format</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-primary"></div>
+                    <span>View results side-by-side with source PDF</span>
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
             
-            <div className="w-full md:w-2/3">
+            <div className="md:col-span-2">
               {/* File Upload Component */}
               <FileUpload onFilesAdded={handleFilesAdded} />
             </div>
@@ -146,10 +161,36 @@ export default function Home() {
               />
             </div>
           )}
-          
-
-        </div>
-      </div>
+        </TabsContent>
+        
+        <TabsContent value="documents">
+          <Card>
+            <CardHeader>
+              <CardTitle>Your Documents</CardTitle>
+              <CardDescription>
+                View all your uploaded bank statements.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" onClick={() => navigate('/processing')}>Go to Documents</Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="results">
+          <Card>
+            <CardHeader>
+              <CardTitle>Processing Results</CardTitle>
+              <CardDescription>
+                View and download your processed bank statements.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" onClick={() => navigate('/results')}>View Results</Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
