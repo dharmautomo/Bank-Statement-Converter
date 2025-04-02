@@ -18,7 +18,6 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import pdfParse from "pdf-parse";
-import { BCAStatementParser, processBankStatement as processWithBCAParser } from "./bcaStatementParser";
 
 // Define multer file type for TypeScript
 // Define Express types for file uploads
@@ -80,44 +79,6 @@ async function processBankStatement(filePath: string, bankStatementId: number): 
       throw new Error(`File not found at path: ${filePath}`);
     }
     
-    try {
-      // First try using the improved BCA parser implementation
-      console.log("Using BCA Statement Parser...");
-      const transactions = await processWithBCAParser(filePath, bankStatementId);
-      
-      // If we get here, the parser worked, save the transactions
-      console.log(`Successfully extracted ${transactions.length} transactions using BCA parser`);
-      
-      // Delete any existing transactions for this statement
-      await storage.deleteTransactionsByBankStatementId(bankStatementId);
-      
-      // Save each transaction to database
-      for (const txn of transactions) {
-        await storage.createTransaction({
-          bankStatementId,
-          transactionDate: txn.transaction_date,
-          description: txn.description,
-          amount: txn.amount,
-          transactionType: txn.transaction_type,
-          balance: txn.balance,
-          accountNumber: txn.account_number,
-          accountName: txn.account_name,
-          currency: txn.currency,
-          accountType: txn.account_type,
-          bankName: txn.bank_name
-        });
-      }
-      
-      // Update bank statement status
-      await storage.updateBankStatementStatus(bankStatementId, "completed");
-      return;
-    } catch (bcaParserError) {
-      // Log the error but continue with fallback parser
-      console.error("BCA Parser failed:", bcaParserError);
-      console.log("Falling back to default parser implementation...");
-    }
-    
-    // Fallback to the original parser approach
     // Get file info to use for metadata
     const fileInfo = path.parse(filePath);
     const fileStats = fs.statSync(filePath);
